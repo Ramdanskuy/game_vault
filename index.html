@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor - GameVault</title>
+    <link rel="stylesheet" href="assets/css/global.css">
+    <link rel="stylesheet" href="assets/css/library.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+
+<body data-page-title="Dasbor">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar"></aside>
+
+        <!-- Navbar/Header -->
+        <header class="app-header"></header>
+
+        <!-- Main Dashboard Content -->
+        <main class="app-main">
+            <!-- Welcome Banner Container -->
+            <div class="welcome-container">
+                <div class="welcome-text-simple">
+                    <h2 id="welcome-message">Selamat datang kembali, Gamer! 👋</h2>
+                    <p>Siap untuk petualangan selanjutnya?</p>
+                </div>
+                <div class="game-quotes-card">
+                    <div class="quote-content">
+                        <div class="quote-text">"Every game is a story. <br>Every story is your journey."</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="stats-grid">
+                <!-- Total Game -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i data-feather="archive"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-total">0</div>
+                        <div class="stat-label">Total Game</div>
+                    </div>
+                </div>
+
+                <!-- Sedang Dimainkan -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i data-feather="play-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-playing">0</div>
+                        <div class="stat-label">Sedang Dimainkan</div>
+                    </div>
+                </div>
+
+                <!-- Selesai -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i data-feather="check-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-completed">0</div>
+                        <div class="stat-label">Selesai</div>
+                    </div>
+                </div>
+
+                <!-- Daftar Keinginan -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i data-feather="bookmark"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-wishlist">0</div>
+                        <div class="stat-label">Daftar Keinginan</div>
+                    </div>
+                </div>
+
+                <!-- Favorite -->
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i data-feather="heart"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-favorites">0</div>
+                        <div class="stat-label">Favorit</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Column Layout for Recent Games and Aksi Cepat -->
+            <div class="dashboard-layout">
+                <!-- Recently Added Section -->
+                <section class="dashboard-section">
+                    <div class="section-title-row">
+                        <h3>Game Baru Ditambahkan</h3>
+                        <a href="library.html" class="btn-see-all">
+                            <i data-feather="arrow-right"></i>
+                            <span>Lihat Semua</span>
+                        </a>
+                    </div>
+                    <div class="recent-games-list" id="recent-games-container">
+                        <!-- Items rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- Aksi Cepat Section -->
+                <section class="dashboard-section" style="height: fit-content;">
+                    <h3>Aksi Cepat</h3>
+                    <div class="quick-actions-list">
+                        <a href="add-game.html" class="btn btn-primary">
+                            <i data-feather="plus-circle"></i>
+                            <span>Tambah Game Baru</span>
+                        </a>
+                        <a href="library.html" class="btn btn-secondary">
+                            <i data-feather="layers"></i>
+                            <span>Buka Perpustakaan Saya</span>
+                        </a>
+                        <a href="profile.html" class="btn btn-secondary">
+                            <i data-feather="settings"></i>
+                            <span>Pengaturan &amp; Profil</span>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Main scripts initialization -->
+    <script>feather.replace({ 'stroke-width': 2 });</script>
+    <script type="module" src="assets/js/app.js"></script>
+    <script type="module" src="assets/js/modules/dashboard.js"></script>
+</body>
+
+</html>

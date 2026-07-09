@@ -1,0 +1,130 @@
+/* assets/css/responsive.css */
+
+/* Laptop & Medium Screens (under 1024px) */
+@media (max-width: 1024px) {
+    .app-container {
+        grid-template-columns: 200px 1fr;
+    }
+    
+    .dashboard-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tablet (under 768px) */
+@media (max-width: 768px) {
+    .app-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: 70px 1fr;
+        grid-template-areas: 
+            "header"
+            "main";
+    }
+
+    aside.app-sidebar {
+        position: fixed;
+        left: -260px;
+        top: 0;
+        bottom: 0;
+        width: 260px;
+        height: 100vh;
+        z-index: 200;
+        transition: left var(--transition-normal);
+        box-shadow: var(--shadow-lg);
+    }
+
+    aside.app-sidebar.active {
+        left: 0;
+    }
+
+    /* Overlay when sidebar is open */
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        z-index: 199;
+    }
+    
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    /* Menu toggle button on header */
+    .menu-toggle-btn {
+        display: flex !important;
+    }
+
+    main.app-main {
+        padding: 20px;
+    }
+    
+    .controls-panel {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .filters-box {
+        justify-content: space-between;
+    }
+    
+    .filter-select {
+        flex: 1;
+        min-width: 120px;
+    }
+}
+
+/* Mobile (under 480px) */
+@media (max-width: 480px) {
+    main.app-main {
+        padding: 15px;
+    }
+
+    .welcome-container {
+        flex-direction: column;
+    }
+
+    .game-quotes-card {
+        max-width: 100%;
+        height: auto;
+        padding: 16px 20px;
+    }
+
+    .welcome-text-simple h2 {
+        font-size: 1.6rem;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filters-box {
+        flex-direction: column;
+    }
+
+    .filter-select {
+        width: 100%;
+    }
+
+    .auth-card {
+        padding: 24px 20px;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Tablet: welcome layout stacks */
+@media (max-width: 900px) {
+    .welcome-container {
+        flex-direction: column;
+    }
+    .game-quotes-card {
+        max-width: 100%;
+    }
+}

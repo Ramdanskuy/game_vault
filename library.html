@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Saya - GameVault</title>
+    <link rel="stylesheet" href="assets/css/global.css">
+    <link rel="stylesheet" href="assets/css/library.css">
+    <link rel="stylesheet" href="assets/css/forms.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body data-page-title="Perpustakaan Saya">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar"></aside>
+
+        <!-- Navbar/Header -->
+        <header class="app-header"></header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Controls panel -->
+            <div class="controls-panel">
+                <!-- Search Local Collection -->
+                <div class="search-box">
+                    <i data-feather="search" class="search-icon"></i>
+                    <input type="text" id="library-search-input" placeholder="Cari game di perpustakaan Anda...">
+                </div>
+
+                <!-- Filters -->
+                <div class="filters-box">
+                    <!-- Status Filter -->
+                    <select id="filter-status" class="filter-select" aria-label="Filter by Status">
+                        <option value="">Semua Status</option>
+                        <option value="Playing">Playing</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Wishlist">Wishlist</option>
+                        <option value="Dropped">Dropped</option>
+                    </select>
+
+                    <!-- Genre Filter -->
+                    <select id="filter-genre" class="filter-select" aria-label="Filter by Genre">
+                        <option value="">Semua Genre</option>
+                        <!-- Populated dynamically -->
+                    </select>
+
+                    <!-- Platform Filter -->
+                    <select id="filter-platform" class="filter-select" aria-label="Filter by Platform">
+                        <option value="">Semua Platform</option>
+                        <!-- Populated dynamically -->
+                    </select>
+
+                    <!-- Favorites Toggle -->
+                    <select id="filter-favorites" class="filter-select" aria-label="Filter by Favorites">
+                        <option value="">Semua Game</option>
+                        <option value="yes">Hanya Favorit</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Games Grid -->
+            <div class="games-grid" id="games-grid-container">
+                <!-- Game cards rendered dynamically -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Quick Edit Game Modal Template (hidden by default, handled in JS) -->
+    <div id="quick-edit-modal-overlay" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span class="modal-title">Sunting Info Koleksi Game</span>
+                <button class="modal-close-btn" id="btn-close-edit-modal" aria-label="Close edit modal">
+                    <svg style="width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="quick-edit-form" style="margin: 0;">
+                <input type="hidden" id="edit-game-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="edit-status">Status</label>
+                        <select id="edit-status" class="form-control" required>
+                            <option value="Playing">Playing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Wishlist">Wishlist</option>
+                            <option value="Dropped">Dropped</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-rating">Your Personal Rating</label>
+                        <select id="edit-rating" class="form-control" required>
+                            <option value="0">Unrated</option>
+                            <option value="1">1 Star - Terrible</option>
+                            <option value="2">2 Stars - Poor</option>
+                            <option value="3">3 Stars - Average</option>
+                            <option value="4">4 Stars - Very Good</option>
+                            <option value="5">5 Stars - Masterpiece</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-group">
+                            <input type="checkbox" id="edit-favorite">
+                            <span>Tandai sebagai Favorit</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-notes">Catatan / Ulasan</label>
+                        <textarea id="edit-notes" class="form-control" placeholder="Tuliskan pendapat Anda tentang game ini..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-edit-modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main scripts initialization -->
+    <script>feather.replace({'stroke-width': 2});</script>
+    <script type="module" src="assets/js/app.js"></script>
+    <script type="module" src="assets/js/modules/library.js"></script>
+</body>
+</html>
