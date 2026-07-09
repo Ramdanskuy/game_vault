@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +11,8 @@
     <link rel="stylesheet" href="assets/css/responsive.css">
     <script src="https://unpkg.com/feather-icons"></script>
 </head>
-<body data-page-title="Perpustakaan Saya">
+
+<body data-page-title="My Library">
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <aside class="app-sidebar"></aside>
@@ -72,8 +74,10 @@
             <div class="modal-header">
                 <span class="modal-title">Sunting Info Koleksi Game</span>
                 <button class="modal-close-btn" id="btn-close-edit-modal" aria-label="Close edit modal">
-                    <svg style="width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    <svg style="width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
@@ -108,7 +112,8 @@
                     </div>
                     <div class="form-group">
                         <label for="edit-notes">Catatan / Ulasan</label>
-                        <textarea id="edit-notes" class="form-control" placeholder="Tuliskan pendapat Anda tentang game ini..."></textarea>
+                        <textarea id="edit-notes" class="form-control"
+                            placeholder="Tuliskan pendapat Anda tentang game ini..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -120,8 +125,9 @@
     </div>
 
     <!-- Main scripts initialization -->
-    <script>feather.replace({'stroke-width': 2});</script>
+    <script>feather.replace({ 'stroke-width': 2 });</script>
     <script type="module" src="assets/js/app.js"></script>
     <script type="module" src="assets/js/modules/library.js"></script>
 </body>
+
 </html>

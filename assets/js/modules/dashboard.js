@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Welcome Message
     const welcomeMsg = document.getElementById('welcome-message');
     if (welcomeMsg) {
-        welcomeMsg.textContent = `Welcome back, ${currentUser.username}! 👋`;
+        welcomeMsg.textContent = `Selamat datang kembali, ${currentUser.username}! 👋`;
     }
 
     // Load data
