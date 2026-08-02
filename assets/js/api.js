@@ -1,6 +1,6 @@
 /* assets/js/api.js */
 
-const API_KEY = 'd167c238225d49d79814a066c0a8a7f1';
+const API_KEY = '';
 const BASE_URL = 'https://api.rawg.io/api';
 
 export const Api = {
