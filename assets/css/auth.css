@@ -1,562 +1,111 @@
-/* assets/css/auth.css */
-
-/* auth-wrapper-split IS the full-screen root — no wrapper needed */
-.auth-wrapper-split {
-    display: flex;
-    width: 100%;
-    min-height: 100vh;
-    background-color: #06080F;
-    background-image:
-        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(124, 58, 237, 0.15) 0%, transparent 40%);
-    position: relative;
-    overflow: hidden;
+/* assets/css/auth.css — dinding punggung kotak + formulir */
+.auth {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 34vw);
+    min-height: 100dvh;
 }
 
-/* Dot-grid floating particle texture overlay */
-.auth-wrapper-split::before {
+.auth-wall {
+    position: sticky;
+    top: 0;
+    display: flex;
+    gap: 3px;
+    height: 100dvh;
+    padding-top: 40px;
+    overflow: hidden;
+    border-bottom: 18px solid var(--ledge-front);
+    box-shadow: inset 0 -3px var(--ledge-top);
+}
+
+.wall-spine {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 3px 3px 0 0;
+    background: var(--panel-2);
+    transition: flex-grow 0.5s var(--ease);
+}
+
+.wall-spine img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.4s;
+}
+
+.wall-spine.is-ready img { opacity: 1; }
+
+.wall-spine::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-    background-size: 30px 30px;
-    pointer-events: none;
-    opacity: 0.35;
-    z-index: 0;
+    box-shadow: inset 2px 0 rgba(255, 255, 255, 0.2), inset -2px 0 rgba(0, 0, 0, 0.45);
 }
 
-/* Left Hero Banner Column (approx 60%) */
-.auth-hero-banner {
-    flex: 1.5;
-    position: relative;
-    padding: 50px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow: hidden;
+/* Gelap di area judul, terbuka ke bawah supaya gambarnya terlihat */
+.wall-spine.is-ready::after {
+    background: linear-gradient(rgba(14, 16, 18, 0.7) 45%, rgba(14, 16, 18, 0.12) 85%);
+    transition: opacity 0.35s;
 }
 
-.auth-hero-bg {
+.wall-spine span {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0.35;
-    z-index: 0;
-}
-
-/* Hero Overlay - Dark gradient (Black -> Transparent -> Black) */
-.auth-hero-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(to bottom, rgba(6, 8, 15, 0.9) 0%, rgba(10, 14, 26, 0.1) 40%, rgba(10, 14, 26, 0.2) 60%, rgba(6, 8, 15, 0.95) 100%);
+    inset: 0;
     z-index: 1;
-    pointer-events: none;
-}
-
-.auth-hero-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-}
-
-.auth-hero-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 1.25rem;
+    padding-inline: 26px;
+    writing-mode: vertical-rl;
+    font-size: clamp(1.25rem, 2.3vw, 2.25rem);
     font-weight: 800;
-    color: #FFFFFF;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;\n}
-
-.auth-hero-logo i,
-.auth-hero-logo svg {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--primary);
-    width: 22px;
-    height: 22px;
+    font-stretch: 66%;
     line-height: 1;
+    color: #fff;
+    white-space: nowrap;
 }
 
-.auth-hero-main {
-    margin-top: auto;
-    margin-bottom: auto;
-    max-width: 480px;
+@media (hover: hover) {
+    .wall-spine:hover { flex-grow: 4; }
+    .wall-spine.is-ready:hover::after { opacity: 0.45; }
+    .wall-spine:hover span { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.95); }
 }
 
-.auth-hero-badge {
-    display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: var(--primary);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-    border: 1px solid rgba(124, 58, 237, 0.3);
-    padding: 4px 10px;
-    border-radius: var(--radius-sm);
-    background-color: rgba(124, 58, 237, 0.05);
-}
-
-.auth-hero-title {
-    font-size: 2.8rem;
-    font-weight: 800;
-    line-height: 1.25;
-    color: #FFFFFF;
-    margin-bottom: 15px;
-    letter-spacing: -0.02em;
-}
-
-.auth-hero-desc {
-    font-size: 0.95rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-}
-
-/* Featured Game Info Section */
-.auth-hero-featured {
-    position: relative;
-    z-index: 2;
-    background: rgba(10, 14, 26, 0.45);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 16px 20px;
-    border-radius: 12px;
-    max-width: 420px;
-    margin-top: 20px;
-}
-
-.featured-label {
-    font-size: 0.7rem;
-    color: var(--primary);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin-bottom: 6px;
-}
-
-.featured-title {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: #FFFFFF;
-    margin-bottom: 4px;
-}
-
-.featured-meta {
-    display: flex;
+.auth-panel {
+    display: grid;
     align-items: center;
-    gap: 12px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
+    padding: var(--s6) clamp(20px, 3.4vw, 56px);
+    background: var(--panel);
 }
 
-.featured-rating {
-    color: var(--rating-star);
-    font-weight: 700;
-    margin-left: auto;
-}
-
-/* Hero Skeleton state */
-.auth-hero-skeleton {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: #0d1221;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 50px;
-    transition: opacity 0.7s ease;
-}
-
-.skeleton-shimmer {
-    background: linear-gradient(90deg, #161e33 25%, #1e2947 50%, #161e33 75%);
-    background-size: 200% 100%;
-    animation: loading-shimmer 1.5s infinite;
-    border-radius: 6px;
-}
-
-@keyframes loading-shimmer {
-    0% {
-        background-position: 200% 0;
-    }
-
-    100% {
-        background-position: -200% 0;
-    }
-}
-
-/* Right Form Column (approx 40%) */
-.auth-form-column {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 45px;
-    background-color: #0b0f19;
-    border-left: 1px solid #161e33;
-}
-
-.auth-form-container {
-    max-width: 360px;
+.auth-box {
     width: 100%;
-    margin: 0 auto;
+    max-width: 400px;
+    margin-inline: auto;
 }
 
-.auth-card-glass {
-    background: rgba(13, 18, 33, 0.4);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 16px;
-    padding: 30px;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-}
+.auth-box .brand { margin-bottom: var(--s7); }
+.auth-lead { margin: var(--s3) 0 var(--s6); }
+.auth-submit { width: 100%; min-height: 48px; }
+.auth-alt { margin-top: var(--s5); }
 
-.auth-form-header {
-    margin-bottom: 24px;
-}
-
-.auth-form-header h2 {
-    font-size: 1.65rem;
-    font-weight: 700;
-    color: #FFFFFF;
-    margin-bottom: 6px;
-}
-
-.auth-form-header p {
-    font-size: 0.88rem;
-    color: var(--text-muted);
-}
-
-/* Form inputs with icon prefixes */
-.input-icon-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-/* Left icon — centered inside wrapper using flexbox + absolute position */
-.input-icon-wrapper>i[data-feather],
-.input-icon-wrapper>i:not(.btn-toggle-password i) {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-/* Feather replaces <i> with <svg> — target that too */
-.input-icon-wrapper>svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-    z-index: 2;
-    flex-shrink: 0;
-}
-
-.input-icon-wrapper .form-control {
-    flex: 1;
-    padding-left: 44px;
-    background-color: #0d1221;
-    border-color: #1e2942;
-    height: 44px;
-    line-height: 44px;
-}
-
-.input-icon-wrapper .form-control:focus {
-    border-color: var(--primary);
-    background-color: #10162a;
-}
-
-.btn-toggle-password {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 0;
-    display: flex;
-    align-items: center;
-}
-
-.btn-toggle-password:hover {
-    color: #FFFFFF;
-}
-
-.auth-form-footer-nav {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-top: 30px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-}
-
-.auth-form-footer-nav a {
-    color: var(--text-muted);
-    text-decoration: none;
-    text-transform: uppercase;
-}
-
-.auth-form-footer-nav a:hover {
-    color: #FFFFFF;
-}
-
-/* Responsive Rules */
-@media (max-width: 1024px) {
-    .auth-wrapper-split {
-        flex-direction: column;
-        min-height: auto;
+@media (max-width: 860px) {
+    .auth {
+        grid-template-columns: 1fr;
+        grid-template-rows: 176px 1fr;
     }
 
-    .auth-hero-banner {
-        padding: 30px;
-        min-height: 360px;
+    .auth-wall {
+        position: static;
+        height: 176px;
+        padding-top: 16px;
+        border-bottom-width: 12px;
     }
 
-    .auth-hero-title {
-        font-size: 2.2rem;
-    }
-}
-
-@media (max-width: 768px) {
-    .auth-hero-banner {
-        display: none;
-    }
-
-    .auth-wrapper-split {
-        max-width: 100%;
-        width: 100%;
-        min-height: 100vh;
-    }
-
-    .auth-form-column {
-        border-left: none;
-        padding: 28px 18px;
-        width: 100%;
-        justify-content: flex-start;
-        min-height: 100vh;
-    }
-
-    .auth-form-container {
-        max-width: 100%;
-        width: 100%;
-    }
-
-    .auth-card-glass {
-        padding: 24px;
-    }
-
-    .auth-form-header h2 {
-        font-size: 1.8rem;
-    }
-
-    .auth-form-header p {
-        font-size: 0.9rem;
-    }
-
-    .auth-form-footer-nav {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 12px;
-        margin-top: 24px;
-    }
-}
-
-@media (max-width: 480px) {
-    .auth-form-column {
-        padding: 22px 14px;
-    }
-
-    .auth-card-glass {
-        padding: 20px;
-    }
-
-    .auth-form-header h2 {
-        font-size: 1.6rem;
-    }
-
-    .auth-form-header p {
-        font-size: 0.85rem;
-    }
-
-    .auth-form-footer-nav {
-        gap: 8px;
-        font-size: 0.75rem;
-    }
-
-    .btn-toggle-password {
-        right: 12px;
-    }
-
-    .input-icon-wrapper .form-control {
-        height: 42px;
-    }
-}
-
-/* ─── Hero Background Animations ──────────────────────────────────────────── */
-
-/* Slow zoom-in effect on the background (cinematic pan) */
-@keyframes hero-zoom-in {
-    from {
-        transform: scale(1);
-    }
-
-    to {
-        transform: scale(1.08);
-    }
-}
-
-.auth-hero-bg {
-    animation: hero-zoom-in 9s ease-in-out infinite alternate;
-}
-
-/* Animated gradient overlay shimmer (subtle aurora) */
-@keyframes aurora-shift {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
-}
-
-.auth-hero-overlay::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(135deg,
-            rgba(99, 102, 241, 0.08) 0%,
-            transparent 40%,
-            rgba(124, 58, 237, 0.08) 70%,
-            transparent 100%);
-    background-size: 200% 200%;
-    animation: aurora-shift 8s ease infinite;
-    pointer-events: none;
-}
-
-/* ─── Animated floating particles ─────────────────────────────────────────── */
-
-/* @keyframes particle-float {
-    0% {
-        transform: translateY(0) translateX(0);
-        opacity: 0;
-    }
-
-    10% {
-        opacity: 0.6;
-    }
-
-    90% {
-        opacity: 0.3;
-    }
-
-    100% {
-        transform: translateY(-80vh) translateX(30px);
-        opacity: 0;
-    }
-} */
-
-/* .auth-container .particle {
-    position: absolute;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background-color: var(--primary);
-    opacity: 0;
-    animation: particle-float linear infinite;
-    pointer-events: none;
-    z-index: 0;
-} */
-
-/* ─── Featured Game Info transition ───────────────────────────────────────── */
-
-#auth-hero-dynamic-content {
-    transition: opacity 0.7s ease;
-}
-
-.auth-hero-featured {
-    transition: opacity 0.7s ease;
-}
-
-.featured-title {
-    transition: opacity 0.4s ease;
-}
-
-/* ─── Focus / Accessibility Styles ───────────────────────────────────────── */
-
-.auth-card-glass *:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-}
-
-.btn-toggle-password:focus-visible {
-    outline: 2px solid var(--primary);
-    border-radius: 4px;
-}
-
-/* ─── Input hover polish ──────────────────────────────────────────────────── */
-
-.input-icon-wrapper .form-control {
-    transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.input-icon-wrapper .form-control:hover {
-    border-color: rgba(124, 58, 237, 0.4);
-}
-
-.input-icon-wrapper .form-control:focus {
-    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
-}
-
-/* ─── Button hover polish ─────────────────────────────────────────────────── */
-
-.auth-form-column .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(124, 58, 237, 0.4);
-    transition: all 0.25s ease;
-}
-
-.auth-form-column .btn-primary:active {
-    transform: translateY(0);
+    .wall-spine span { font-size: 1rem; padding-inline: 12px; }
+    .auth-panel { align-items: start; }
+    .auth-box .brand { margin-bottom: var(--s6); }
 }

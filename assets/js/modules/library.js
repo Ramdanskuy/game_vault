@@ -1,206 +1,111 @@
 /* assets/js/modules/library.js */
 import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
+import { STATUSES } from '../status.js';
+import { icon } from '../icons.js';
+import { esc, listOf } from '../ui.js';
 import { GameCard } from '../components/gameCard.js';
-import { Modal } from '../components/modal.js';
-import { Toast } from '../components/toast.js';
-import { UI } from '../ui.js';
+import { createGameActions } from '../components/gameActions.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    const currentUser = Auth.getCurrentUser();
-    if (!currentUser) return;
+const currentUser = Auth.getCurrentUser();
+if (currentUser) start();
 
-    const gridContainer = document.getElementById('games-grid-container');
-    const searchInput = document.getElementById('library-search-input');
-    const filterStatus = document.getElementById('filter-status');
-    const filterGenre = document.getElementById('filter-genre');
-    const filterPlatform = document.getElementById('filter-platform');
-    const filterFavorites = document.getElementById('filter-favorites');
+function start() {
+    const form = document.getElementById('library-filters');
+    const tabsEl = document.getElementById('status-tabs');
+    const gamesEl = document.getElementById('games');
+    const countEl = document.getElementById('result-count');
+    const actions = createGameActions(render);
 
-    // Quick Edit modal elements
-    const editModal = document.getElementById('quick-edit-modal-overlay');
-    const editForm = document.getElementById('quick-edit-form');
-    const editGameId = document.getElementById('edit-game-id');
-    const editStatus = document.getElementById('edit-status');
-    const editRating = document.getElementById('edit-rating');
-    const editFavorite = document.getElementById('edit-favorite');
-    const editNotes = document.getElementById('edit-notes');
-    const cancelEditBtn = document.getElementById('btn-cancel-edit-modal');
-    const closeEditBtn = document.getElementById('btn-close-edit-modal');
+    const requested = new URLSearchParams(window.location.search).get('status');
+    let status = STATUSES.some(item => item.value === requested) ? requested : '';
+    let view = Storage.getSettings(currentUser.id).libraryView || 'covers';
 
-    let collection = [];
+    const SORTS = {
+        added: (a, b) => new Date(b.dateAdded || 0) - new Date(a.dateAdded || 0),
+        title: (a, b) => a.title.localeCompare(b.title, 'id'),
+        rating: (a, b) => (b.rating || 0) - (a.rating || 0),
+        release: (a, b) => String(b.releaseDate || '').localeCompare(String(a.releaseDate || ''))
+    };
 
-    function init() {
-        loadData();
-        populateFilterOptions();
-        renderLibrary();
-        setupEventListeners();
-    }
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('input', render);
+    form.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-status]');
+        const switcher = e.target.closest('[data-view]');
+        if (tab) {
+            status = tab.dataset.status;
+            render();
+            tabsEl.querySelector('[aria-pressed="true"]').focus();
+        }
+        if (switcher) {
+            view = switcher.dataset.view;
+            Storage.saveSettings(currentUser.id, { libraryView: view });
+            render();
+        }
+    });
+    gamesEl.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-reset]')) return;
+        form.reset();
+        status = '';
+        render();
+    });
 
-    function loadData() {
-        collection = Storage.getUserCollection(currentUser.id);
-    }
+    render();
 
-    function populateFilterOptions() {
-        // Collect unique genres and platforms
-        const genresSet = new Set();
-        const platformsSet = new Set();
+    function render() {
+        const collection = Storage.getUserCollection(currentUser.id);
+        fillSelect(form.genre, 'Semua genre', collection.flatMap(game => listOf(game.genres)));
+        fillSelect(form.platform, 'Semua platform', collection.flatMap(game => listOf(game.platforms)));
 
-        collection.forEach(game => {
-            if (game.genres) {
-                game.genres.split(',').forEach(g => genresSet.add(g.trim()));
-            }
-            if (game.platforms) {
-                game.platforms.split(',').forEach(p => platformsSet.add(p.trim()));
-            }
-        });
+        const query = form.q.value.trim().toLowerCase();
+        const matches = collection.filter(game =>
+            game.title.toLowerCase().includes(query)
+            && (!form.genre.value || listOf(game.genres).includes(form.genre.value))
+            && (!form.platform.value || listOf(game.platforms).includes(form.platform.value))
+            && (!form.favorite.checked || game.favorite));
 
-        // Populate Genres dropdown
-        filterGenre.innerHTML = '<option value="">All Genres</option>';
-        Array.from(genresSet).sort().forEach(genre => {
-            const opt = document.createElement('option');
-            opt.value = genre;
-            opt.textContent = genre;
-            filterGenre.appendChild(opt);
-        });
+        renderTabs(matches);
+        const games = matches.filter(game => !status || game.status === status).sort(SORTS[form.sort.value]);
 
-        // Populate Platforms dropdown
-        filterPlatform.innerHTML = '<option value="">All Platforms</option>';
-        Array.from(platformsSet).sort().forEach(plat => {
-            const opt = document.createElement('option');
-            opt.value = plat;
-            opt.textContent = plat;
-            filterPlatform.appendChild(opt);
-        });
-    }
+        countEl.textContent = games.length === collection.length ? `${collection.length} game` : `${games.length} dari ${collection.length} game`;
+        form.hidden = collection.length === 0;
+        form.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
 
-    function renderLibrary() {
-        const query = searchInput.value.toLowerCase().trim();
-        const status = filterStatus.value;
-        const genre = filterGenre.value;
-        const platform = filterPlatform.value;
-        const favsOnly = filterFavorites.value === 'yes';
-
-        // Filter operations
-        const filtered = collection.filter(game => {
-            const matchesQuery = game.title.toLowerCase().includes(query);
-            const matchesStatus = status ? game.status === status : true;
-            const matchesGenre = genre ? (game.genres && game.genres.includes(genre)) : true;
-            const matchesPlatform = platform ? (game.platforms && game.platforms.includes(platform)) : true;
-            const matchesFav = favsOnly ? game.favorite : true;
-            return matchesQuery && matchesStatus && matchesGenre && matchesPlatform && matchesFav;
-        });
-
-        gridContainer.innerHTML = '';
-
-        if (filtered.length === 0) {
-            gridContainer.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">🎮</div>
-                    <h3 class="empty-state-title">Tidak ada game ditemukan</h3>
-                    <p class="empty-state-desc">Coba atur ulang filter atau kata pencarian, atau tambahkan game baru ke koleksi Anda.</p>
-                    <a href="add-game.html" class="btn btn-primary">Tambah Game</a>
-                </div>
-            `;
+        if (games.length === 0) {
+            gamesEl.innerHTML = collection.length === 0
+                ? `<div class="empty">
+                        <h2>Rak kamu masih kosong</h2>
+                        <p>Cari game di database RAWG, lalu taruh di sini lengkap dengan status dan catatanmu.</p>
+                        <a class="btn btn-primary" href="add-game.html">${icon('plus')}Tambah game pertama</a>
+                    </div>`
+                : `<div class="empty">
+                        <h2>Tidak ada game yang cocok</h2>
+                        <p>Coba kata kunci lain atau longgarkan saringannya.</p>
+                        <button type="button" class="btn" data-reset>Hapus semua saringan</button>
+                    </div>`;
             return;
         }
 
-        // Render cards
-        filtered.forEach(game => {
-            const card = GameCard.render(
-                game,
-                handleFavoriteToggle,
-                handleHapusClick
-            );
-            
-            // Bind edit button action
-            card.querySelector('.btn-edit-game').addEventListener('click', () => {
-                openEditModal(game);
-            });
-
-            gridContainer.appendChild(card);
-        });
-
-        UI.refreshIcons();
+        const list = document.createElement('ul');
+        list.className = view === 'spines' ? 'shelf-spines' : 'shelf';
+        list.append(...games.map(game => (view === 'spines' ? GameCard.spine(game) : GameCard.render(game, actions))));
+        gamesEl.replaceChildren(list);
     }
 
-    function handleFavoriteToggle(gameId) {
-        const game = collection.find(g => g.id === gameId);
-        if (game) {
-            const newFav = !game.favorite;
-            Storage.updateGameInCollection(gameId, { favorite: newFav });
-            Toast.success(newFav ? `Added "${game.title}" to favorites.` : `Removed "${game.title}" from favorites.`);
-            loadData();
-            renderLibrary();
-        }
+    function renderTabs(matches) {
+        const tabs = [{ value: '', label: 'Semua' }, ...STATUSES];
+        tabsEl.innerHTML = tabs.map(tab => {
+            const count = tab.value ? matches.filter(game => game.status === tab.value).length : matches.length;
+            return `<button type="button" data-status="${tab.value}" aria-pressed="${tab.value === status}">${tab.label} <span>${count}</span></button>`;
+        }).join('');
     }
 
-    function handleHapusClick(gameId, gameTitle) {
-        Modal.confirm({
-            title: 'Hapus Game',
-            message: `Apakah Anda yakin ingin menghapus <strong>${gameTitle}</strong> dari koleksi Anda? Tindakan ini tidak dapat dibatalkan.`,
-            confirmText: 'Hapus',
-            isDanger: true,
-            onConfirm: () => {
-                Storage.deleteGameFromCollection(gameId);
-                Toast.success(`"${gameTitle}" removed.`);
-                loadData();
-                populateFilterOptions();
-                renderLibrary();
-            }
-        });
+    function fillSelect(select, allLabel, values) {
+        const current = select.value;
+        const options = [...new Set(values)].sort((a, b) => a.localeCompare(b));
+        select.innerHTML = `<option value="">${allLabel}</option>`
+            + options.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join('');
+        select.value = options.includes(current) ? current : '';
     }
-
-    // Modal Operations
-    function openEditModal(game) {
-        editGameId.value = game.id;
-        editStatus.value = game.status;
-        editRating.value = game.rating || 0;
-        editFavorite.checked = game.favorite || false;
-        editNotes.value = game.notes || '';
-        editModal.classList.add('active');
-        UI.refreshIcons();
-    }
-
-    function closeEditModal() {
-        editModal.classList.remove('active');
-    }
-
-    function setupEventListeners() {
-        // Search and Filters
-        searchInput.addEventListener('input', renderLibrary);
-        filterStatus.addEventListener('change', renderLibrary);
-        filterGenre.addEventListener('change', renderLibrary);
-        filterPlatform.addEventListener('change', renderLibrary);
-        filterFavorites.addEventListener('change', renderLibrary);
-
-        // Edit Modal Submit
-        editForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const id = editGameId.value;
-            const updated = {
-                status: editStatus.value,
-                rating: parseInt(editRating.value, 10),
-                favorite: editFavorite.checked,
-                notes: editNotes.value
-            };
-            
-            Storage.updateGameInCollection(id, updated);
-            Toast.success('Koleksi diperbarui.');
-            closeEditModal();
-            loadData();
-            renderLibrary();
-        });
-
-        cancelEditBtn.addEventListener('click', closeEditModal);
-        closeEditBtn.addEventListener('click', closeEditModal);
-
-        // Close on background click
-        editModal.addEventListener('click', (e) => {
-            if (e.target === editModal) closeEditModal();
-        });
-    }
-
-    // Run
-    init();
-});
+}

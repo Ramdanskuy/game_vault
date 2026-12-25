@@ -3,330 +3,158 @@ import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
 import { Theme } from '../theme.js';
 import { Validation } from '../validation.js';
+import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
 import { Toast } from '../components/toast.js';
-import { UI } from '../ui.js';
+import { clearFieldErrors, formatDate, setFieldError } from '../ui.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    const currentUser = Auth.getCurrentUser();
-    if (!currentUser) return;
+const AVATAR_SIZE = 256;
 
-    // Fetch the full user record (for password field etc)
-    const allUsers = Storage.getUsers();
-    let fullUser = allUsers.find(u => u.id === currentUser.id) || currentUser;
+const currentUser = Auth.getCurrentUser();
+if (currentUser) start();
 
-    // ─── Element References ────────────────────────────────────────────────────
-    const profileAvatar = document.getElementById('profile-avatar');
-    const profileAvatarChar = document.getElementById('profile-avatar-char');
-    const profileUsername = document.getElementById('profile-username');
-    const profileEmail = document.getElementById('profile-email');
-    const displayUsername = document.getElementById('display-username');
-    const displayEmail = document.getElementById('display-email');
-    const displayBio = document.getElementById('display-bio');
-    const displayJoinDate = document.getElementById('display-join-date');
+function start() {
+    const byId = (id) => document.getElementById(id);
+    const form = byId('profile-form');
+    const username = byId('edit-username');
+    const email = byId('edit-email');
+    const bio = byId('edit-bio');
+    const password = byId('edit-password');
+    const confirm = byId('edit-confirm');
+    const fileInput = byId('avatar-file');
+    const themeToggle = byId('theme-toggle');
 
-    const sidebarStatTotal = document.getElementById('sidebar-stat-total');
-    const sidebarStatFav = document.getElementById('sidebar-stat-fav');
-    const sidebarStatDone = document.getElementById('sidebar-stat-done');
-    const storageCountEl = document.getElementById('settings-storage-count');
+    const getUser = () => Storage.getUsers().find(user => user.id === currentUser.id) || currentUser;
 
-    const themeToggle = document.getElementById('profile-theme-toggle');
-    const logoutBtn = document.getElementById('profile-logout-btn');
-    const clearDataBtn = document.getElementById('btn-clear-data');
-
-    // Edit profile refs
-    const btnToggleEdit = document.getElementById('btn-toggle-edit');
-    const btnCancelEdit = document.getElementById('btn-cancel-edit');
-    const editFieldsContainer = document.getElementById('edit-fields-container');
-    const editForm = document.getElementById('edit-profile-form');
-    const editUsernameInput = document.getElementById('edit-username');
-    const editEmailInput = document.getElementById('edit-email');
-    const editBioInput = document.getElementById('edit-bio');
-    const editNewPasswordInput = document.getElementById('edit-new-password');
-    const editConfirmPasswordInput = document.getElementById('edit-confirm-password');
-    const groupConfirmPassword = document.getElementById('group-confirm-new-password');
-
-    // Avatar upload
-    const btnChangeAvatar = document.getElementById('btn-change-avatar');
-    const avatarWrapper = document.getElementById('avatar-wrapper');
-    const avatarFileInput = document.getElementById('avatar-file-input');
-
-    // ─── Init ─────────────────────────────────────────────────────────────────
-    function init() {
-        renderProfile();
-        renderStats();
-        syncThemeToggle();
-        setupEventListeners();
-    }
+    renderProfile();
+    fillForm();
 
     function renderProfile() {
-        const bio = fullUser.bio || '';
-        const joinDate = fullUser.joinDate
-            ? new Date(fullUser.joinDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-            : 'Not recorded';
+        const user = getUser();
+        const games = Storage.getUserCollection(currentUser.id);
+        const count = (test) => games.filter(test).length;
 
-        // Sidebar
-        profileUsername.textContent = fullUser.username;
-        profileEmail.textContent = fullUser.email;
-        profileAvatarChar.textContent = fullUser.username.charAt(0).toUpperCase();
+        byId('profile-avatar').innerHTML = avatar(user);
+        byId('profile-name').textContent = user.username;
+        byId('profile-bio').textContent = user.bio || '';
+        byId('profile-joined').textContent = user.joinDate ? `Bergabung ${formatDate(user.joinDate)}` : '';
+        byId('profile-counts').textContent =
+            `${games.length} game di rak, ${count(game => game.status === 'Completed')} tamat, ${count(game => game.favorite)} favorit`;
+        byId('clear-info').textContent = games.length
+            ? `${games.length} game beserta rating dan catatannya akan dihapus permanen.`
+            : 'Rak sudah kosong.';
+        byId('btn-clear').disabled = games.length === 0;
+    }
 
-        // Avatar photo
-        if (fullUser.avatarDataUrl) {
-            profileAvatarChar.style.display = 'none';
-            let img = profileAvatar.querySelector('img');
-            if (!img) {
-                img = document.createElement('img');
-                profileAvatar.appendChild(img);
-            }
-            img.src = fullUser.avatarDataUrl;
-            img.alt = fullUser.username + ' avatar';
-        } else {
-            profileAvatarChar.style.display = 'block';
-            const img = profileAvatar.querySelector('img');
-            if (img) img.remove();
+    function fillForm() {
+        const user = getUser();
+        username.value = user.username;
+        email.value = user.email;
+        bio.value = user.bio || '';
+        password.value = '';
+        confirm.value = '';
+        byId('confirm-field').hidden = true;
+    }
+
+    /** Simpan perubahan ke data pengguna. Mengembalikan false bila penyimpanan browser penuh. */
+    function saveUser(changes) {
+        const users = Storage.getUsers();
+        const user = users.find(item => item.id === currentUser.id);
+        if (!user) {
+            Toast.error('Akun tidak ditemukan. Silakan masuk lagi.');
+            return false;
+        }
+        Object.assign(user, changes);
+        try {
+            Storage.saveUsers(users);
+        } catch (error) {
+            console.error(error);
+            Toast.error('Penyimpanan browser penuh. Perubahan belum tersimpan.');
+            return false;
+        }
+        Storage.setCurrentUser({ id: user.id, username: user.username, email: user.email });
+        Navbar.render(user);
+        renderProfile();
+        return true;
+    }
+
+    password.addEventListener('input', () => {
+        byId('confirm-field').hidden = !password.value;
+        if (!password.value) confirm.value = '';
+    });
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearFieldErrors(form);
+
+        const newEmail = email.value.trim().toLowerCase();
+        const errors = [
+            [username, Validation.validateUsername(username.value)],
+            [email, Validation.validateEmail(newEmail)
+                || (Validation.checkEmailExists(newEmail, currentUser.id) && 'Email ini sudah dipakai akun lain.')]
+        ];
+        if (password.value) {
+            errors.push([password, Validation.validatePassword(password.value)]);
+            errors.push([confirm, Validation.validateConfirmPassword(password.value, confirm.value)]);
         }
 
-        // Display fields
-        displayUsername.textContent = fullUser.username;
-        displayEmail.textContent = fullUser.email;
-        displayBio.textContent = bio || 'No bio yet.';
-        displayBio.style.fontStyle = bio ? 'normal' : 'italic';
-        displayJoinDate.textContent = joinDate;
-    }
-
-    function renderStats() {
-        const collection = Storage.getUserCollection(currentUser.id);
-        const total = collection.length;
-        const favorites = collection.filter(g => g.favorite).length;
-        const completed = collection.filter(g => g.status === 'Completed').length;
-
-        sidebarStatTotal.textContent = total;
-        sidebarStatFav.textContent = favorites;
-        sidebarStatDone.textContent = completed;
-        storageCountEl.textContent = `${total} games saved in your library.`;
-    }
-
-    function syncThemeToggle() {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-        themeToggle.checked = currentTheme === 'dark';
-    }
-
-    // ─── Event Listeners ──────────────────────────────────────────────────────
-    function setupEventListeners() {
-        // Theme toggle
-        themeToggle.addEventListener('change', () => {
-            Theme.toggleTheme(currentUser.id);
-            Toast.success('Preferensi tema disimpan.');
-            // Re-sync navbar icons if present
-            const sunIcon = document.querySelector('.sun-icon');
-            const moonIcon = document.querySelector('.moon-icon');
-            if (sunIcon && moonIcon) {
-                const t = document.documentElement.getAttribute('data-theme') || 'dark';
-                sunIcon.style.display = t === 'light' ? 'none' : 'block';
-                moonIcon.style.display = t === 'light' ? 'block' : 'none';
-            }
-        });
-
-        // Logout
-        logoutBtn.addEventListener('click', () => {
-            Modal.confirm({
-                title: 'Logout',
-                message: 'Are you sure you want to log out of GameVault?',
-                confirmText: 'Logout',
-                isDanger: true,
-                onConfirm: () => {
-                    Auth.logout();
-                    Toast.success('Logged out successfully.');
-                    setTimeout(() => { window.location.href = 'login.html'; }, 500);
-                }
-            });
-        });
-
-        // Clear data
-        clearDataBtn.addEventListener('click', () => {
-            Modal.confirm({
-                title: 'Clear Collection Data',
-                message: 'Apakah Anda yakin ingin menghapus semua game dari koleksi Anda secara permanen? Ini tidak dapat dibatalkan.',
-                confirmText: 'Clear All',
-                isDanger: true,
-                onConfirm: () => {
-                    const all = Storage.getCollections();
-                    const filtered = all.filter(item => item.userId !== currentUser.id);
-                    Storage.saveCollections(filtered);
-                    Toast.success('Koleksi Anda telah dihapus.');
-                    renderStats();
-                }
-            });
-        });
-
-        // Toggle edit form
-        btnToggleEdit.addEventListener('click', () => {
-            const isOpen = editFieldsContainer.classList.contains('open');
-            if (isOpen) {
-                closeEditForm();
-            } else {
-                openEditForm();
-            }
-        });
-
-        btnCancelEdit.addEventListener('click', closeEditForm);
-
-        // Show/hide confirm password when new password field is filled
-        editNewPasswordInput.addEventListener('input', () => {
-            if (editNewPasswordInput.value.length > 0) {
-                groupConfirmPassword.style.display = 'block';
-            } else {
-                groupConfirmPassword.style.display = 'none';
-                editConfirmPasswordInput.value = '';
-            }
-        });
-
-        // Save edit form
-        editForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            handleSaveProfile();
-        });
-
-        // Avatar change
-        btnChangeAvatar.addEventListener('click', () => avatarFileInput.click());
-        avatarWrapper.addEventListener('click', (e) => {
-            if (e.target !== btnChangeAvatar && !btnChangeAvatar.contains(e.target)) {
-                avatarFileInput.click();
-            }
-        });
-
-        avatarFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                Toast.error('Silakan pilih file gambar yang valid.');
-                return;
-            }
-            if (file.size > 2 * 1024 * 1024) {
-                Toast.error('Ukuran gambar tidak boleh lebih dari 2MB.');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target.result;
-                saveAvatarDataUrl(dataUrl);
-                Toast.success('Foto profil diperbarui!');
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
-    function openEditForm() {
-        editUsernameInput.value = fullUser.username;
-        editEmailInput.value = fullUser.email;
-        editBioInput.value = fullUser.bio || '';
-        editNewPasswordInput.value = '';
-        editConfirmPasswordInput.value = '';
-        groupConfirmPassword.style.display = 'none';
-
-        editFieldsContainer.classList.add('open');
-        btnToggleEdit.querySelector('span').textContent = 'Cancel';
-    }
-
-    function closeEditForm() {
-        editFieldsContainer.classList.remove('open');
-        btnToggleEdit.querySelector('span').textContent = 'Edit';
-        // Reset errors
-        document.querySelectorAll('.form-group.has-error').forEach(g => g.classList.remove('has-error'));
-    }
-
-    function handleSaveProfile() {
-        const newUsername = editUsernameInput.value.trim();
-        const newEmail = editEmailInput.value.trim().toLowerCase();
-        const newBio = editBioInput.value.trim();
-        const newPassword = editNewPasswordInput.value;
-        const confirmPassword = editConfirmPasswordInput.value;
-
-        // Reset errors
-        document.querySelectorAll('.form-group.has-error').forEach(g => g.classList.remove('has-error'));
-
-        let hasError = false;
-
-        const usernameErr = Validation.validateUsername(newUsername);
-        if (usernameErr) {
-            showFieldError('edit-username', usernameErr);
-            hasError = true;
-        }
-
-        const emailErr = Validation.validateEmail(newEmail);
-        if (emailErr) {
-            showFieldError('edit-email', emailErr);
-            hasError = true;
-        } else if (Validation.checkEmailExists(newEmail, currentUser.id)) {
-            showFieldError('edit-email', 'Email ini sudah terdaftar di akun lain.');
-            hasError = true;
-        }
-
-        if (newPassword.length > 0) {
-            const passErr = Validation.validatePassword(newPassword);
-            if (passErr) {
-                showFieldError('edit-new-password', passErr);
-                hasError = true;
-            } else if (newPassword !== confirmPassword) {
-                showFieldError('edit-confirm-password', 'Kata sandi tidak cocok.');
-                hasError = true;
-            }
-        }
-
-        if (hasError) return;
-
-        // Save changes to LocalStorage
-        const allUsers = Storage.getUsers();
-        const userIndex = allUsers.findIndex(u => u.id === currentUser.id);
-        if (userIndex === -1) {
-            Toast.error('User not found. Please re-login.');
+        const invalid = errors.filter(([, message]) => message);
+        invalid.forEach(([input, message]) => setFieldError(input, message));
+        if (invalid.length) {
+            invalid[0][0].focus();
             return;
         }
 
-        allUsers[userIndex].username = newUsername;
-        allUsers[userIndex].email = newEmail;
-        allUsers[userIndex].bio = newBio;
-        if (newPassword.length > 0) {
-            allUsers[userIndex].password = newPassword;
+        const changes = { username: username.value.trim(), email: newEmail, bio: bio.value.trim() };
+        if (password.value) changes.password = password.value;
+        if (saveUser(changes)) {
+            fillForm();
+            Toast.success('Data akun disimpan.');
         }
+    });
 
-        Storage.saveUsers(allUsers);
-
-        // Update current session user
-        const updatedSession = { id: currentUser.id, username: newUsername, email: newEmail };
-        Storage.setCurrentUser(updatedSession);
-
-        // Refresh local reference
-        fullUser = allUsers[userIndex];
-
-        renderProfile();
-        closeEditForm();
-        Toast.success('Profil berhasil diperbarui!');
-    }
-
-    function saveAvatarDataUrl(dataUrl) {
-        const allUsers = Storage.getUsers();
-        const userIndex = allUsers.findIndex(u => u.id === currentUser.id);
-        if (userIndex !== -1) {
-            allUsers[userIndex].avatarDataUrl = dataUrl;
-            Storage.saveUsers(allUsers);
-            fullUser = allUsers[userIndex];
-            renderProfile();
+    // Foto dikecilkan dulu supaya tidak menghabiskan kuota LocalStorage
+    byId('btn-avatar').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        fileInput.value = '';
+        if (!file) return;
+        try {
+            const bitmap = await createImageBitmap(file);
+            const side = Math.min(bitmap.width, bitmap.height);
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = AVATAR_SIZE;
+            canvas.getContext('2d').drawImage(bitmap,
+                (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+            if (saveUser({ avatarDataUrl: canvas.toDataURL('image/webp', 0.85) })) Toast.success('Foto profil diganti.');
+        } catch (error) {
+            console.error(error);
+            Toast.error('File itu tidak bisa dibaca sebagai gambar. Coba JPG atau PNG.');
         }
-    }
+    });
 
-    function showFieldError(inputId, message) {
-        const input = document.getElementById(inputId);
-        if (!input) return;
-        const group = input.closest('.form-group');
-        if (group) {
-            group.classList.add('has-error');
-            const errEl = group.querySelector('.form-error-msg');
-            if (errEl) errEl.textContent = message;
-        }
-    }
+    const syncTheme = () => { themeToggle.checked = Theme.current() === 'dark'; };
+    syncTheme();
+    document.addEventListener('themechange', syncTheme);
+    themeToggle.addEventListener('change', () => Theme.toggleTheme(currentUser.id));
 
-    // ─── Run ──────────────────────────────────────────────────────────────────
-    init();
-});
+    byId('btn-logout').addEventListener('click', () => {
+        Auth.logout();
+        window.location.href = 'login.html';
+    });
+
+    byId('btn-clear').addEventListener('click', () => {
+        const total = Storage.getUserCollection(currentUser.id).length;
+        Modal.confirm({
+            title: 'Kosongkan rak?',
+            message: `Semua ${total} game beserta rating dan catatannya akan dihapus. Tindakan ini tidak bisa dibatalkan.`,
+            confirmText: 'Hapus semua game',
+            isDanger: true,
+            onConfirm: () => {
+                Storage.saveCollections(Storage.getCollections().filter(game => game.userId !== currentUser.id));
+                Toast.success('Rak sudah dikosongkan.');
+                renderProfile();
+            }
+        });
+    });
+}

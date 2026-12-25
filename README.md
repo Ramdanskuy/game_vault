@@ -18,15 +18,15 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 
 ## 🌟 Fitur Utama
 
-1. **Autentikasi Sederhana**: Mendaftar dan masuk secara aman. Sesi pengguna disimpan menggunakan `LocalStorage`.
+1. **Autentikasi Sederhana**: Mendaftar dan masuk. Akun dan sesi disimpan di `LocalStorage` browser tanpa enkripsi, jadi hanya untuk keperluan demo; jangan pakai kata sandi asli.
 2. **Manajemen Pustaka (CRUD)**:
 * **Create**: Cari game apa saja di database RAWG dan tambahkan ke pustaka Anda.
 * **Read**: Jelajahi koleksi Anda lengkap dengan gambar sampul, status, dan rating.
-* **Update**: Edit cepat status game (Playing, Completed, Wishlist, Dropped), rating, tanda favorit, dan catatan pribadi.
-* **Delete**: Hapus game dari pustaka melalui modal konfirmasi yang elegan.
+* **Update**: Ubah status game (Dimainkan, Wishlist, Tamat, Berhenti), rating, tanda favorit, dan catatan pribadi.
+* **Delete**: Hapus game dari pustaka melalui dialog konfirmasi.
 
 
-3. **Filter Lanjutan**: Saring koleksi Anda berdasarkan Status, Genre, Platform, atau Favorit.
+3. **Tampilan Rak**: Lihat koleksi sebagai sampul depan atau punggung kotak, lalu saring berdasarkan Status, Genre, Platform, atau Favorit dan urutkan sesuai kebutuhan.
 4. **Pencarian Interaktif**: Cari game baik di dalam koleksi lokal maupun langsung di database eksternal RAWG.
 5. **Penggantian Tema**: Mendukung Mode Gelap (bawaan) dan Mode Terang yang estetik dengan preferensi pengguna yang tersimpan.
 6. **Notifikasi Toast**: Pop-up konfirmasi interaktif untuk setiap aksi pengguna.
@@ -48,23 +48,31 @@ gamevault/
 ├── README.md             # Dokumentasi sistem
 ├── assets/
 │   ├── css/
+│   │   ├── variables.css   # Warna (gelap/terang), font, dan token spasi
 │   │   ├── reset.css       # Reset standar browser
-│   │   ├── variables.css   # Skema warna, font, dan token spasi
-│   │   ├── global.css      # Struktur umum (Header, Sidebar, Badge)
-│   │   ├── auth.css        # Gaya khusus untuk Login/Registrasi
-│   │   ├── dashboard.css   # Tata letak dashboard dan widget
-│   │   ├── library.css     # Daftar grid, bilah filter, dan kartu game
-│   │   ├── forms.css       # Input standar, select, dan status error validasi
-│   │   └── responsive.css  # Media queries untuk tata letak responsif
+│   │   ├── global.css      # Navigasi, tombol, dialog, toast, dan tata letak umum
+│   │   ├── shelf.css       # Rak, sampul game, dan punggung kotak
+│   │   ├── forms.css       # Input, pilihan status, rating, dan status error
+│   │   ├── auth.css        # Halaman Masuk dan Daftar
+│   │   ├── dashboard.css   # Beranda
+│   │   ├── library.css     # Rak saya dan Tambah game
+│   │   ├── detail.css      # Detail game
+│   │   └── profile.css     # Profil dan pengaturan
+│   ├── images/
 │   └── js/
-│       ├── app.js          # Bootstrap bersama (Tema, validasi router, drawer)
-│       ├── auth.js         # Handler untuk Registrasi, Login, dan Sesi
-│       ├── storage.js      # Antarmuka interaksi LocalStorage (mengisi data uji coba)
-│       ├── api.js          # Pembungkus (wrapper) query RAWG API
-│       ├── theme.js        # Pengatur / pengubah kelas Tema
-│       ├── router.js       # Pelindung rute autentikasi (Auth guards)
-│       ├── validation.js   # Regex/helper validasi sisi klien
-│       ├── modules/        # Handler bisnis khusus halaman
+│       ├── theme-boot.js   # Memasang tema sebelum halaman tampil
+│       ├── app.js          # Bootstrap bersama (tema, cek sesi, navigasi)
+│       ├── auth.js         # Registrasi, login, dan sesi
+│       ├── storage.js      # Akses LocalStorage dan data demo
+│       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
+│       ├── theme.js        # Pengubah tema
+│       ├── router.js       # Pelindung halaman yang butuh login
+│       ├── validation.js   # Validasi formulir
+│       ├── status.js       # Daftar status game, label, dan ikonnya
+│       ├── icons.js        # Ikon SVG
+│       ├── ui.js           # Fungsi bantu tampilan
+│       ├── modules/        # Logika tiap halaman
+│       │   ├── authPage.js # Bagian bersama Masuk dan Daftar
 │       │   ├── login.js
 │       │   ├── register.js
 │       │   ├── dashboard.js
@@ -72,12 +80,14 @@ gamevault/
 │       │   ├── addGame.js
 │       │   ├── detail.js
 │       │   └── profile.js
-│       └── components/     # Widget UI yang dapat digunakan kembali
+│       └── components/     # Komponen yang dipakai ulang
 │           ├── navbar.js
-│           ├── sidebar.js
 │           ├── modal.js
 │           ├── toast.js
-│           └── gameCard.js
+│           ├── gameCard.js
+│           ├── gameForm.js
+│           ├── gameActions.js
+│           └── coverPreview.js
 
 ```
 

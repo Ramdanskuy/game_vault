@@ -1,99 +1,125 @@
 /* assets/js/modules/dashboard.js */
 import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
-import { GameCard } from '../components/gameCard.js';
-import { Modal } from '../components/modal.js';
+import { STATUSES } from '../status.js';
+import { icon } from '../icons.js';
+import { art, esc, formatDate, listOf } from '../ui.js';
+import { GameCard, ratingText } from '../components/gameCard.js';
+import { createGameActions } from '../components/gameActions.js';
 import { Toast } from '../components/toast.js';
-import { UI } from '../ui.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    const currentUser = Auth.getCurrentUser();
-    if (!currentUser) return;
+const currentUser = Auth.getCurrentUser();
+if (currentUser) start();
 
-    // Welcome Message
-    const welcomeMsg = document.getElementById('welcome-message');
-    if (welcomeMsg) {
-        welcomeMsg.textContent = `Selamat datang kembali, ${currentUser.username}! 👋`;
+function start() {
+    const resumeEl = document.getElementById('resume');
+    const baysEl = document.getElementById('bays');
+    const recentEl = document.getElementById('recent-games');
+    const actions = createGameActions(render);
+
+    render();
+
+    resumeEl.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-set-status]');
+        if (!button) return;
+        const game = Storage.updateGameInCollection(button.dataset.id, { status: button.dataset.setStatus });
+        Toast.success(game.status === 'Completed' ? `${game.title} tamat. Selamat!` : `${game.title} mulai dimainkan.`);
+        render();
+        document.getElementById('resume-heading').scrollIntoView({ block: 'center' });
+    });
+
+    function render() {
+        const games = Storage.getUserCollection(currentUser.id)
+            .sort((a, b) => new Date(b.dateAdded || 0) - new Date(a.dateAdded || 0));
+
+        document.getElementById('bays-section').hidden = games.length === 0;
+        document.getElementById('recent-section').hidden = games.length === 0;
+
+        renderResume(games);
+        renderBays(games);
+        recentEl.replaceChildren(...games.slice(0, 6).map(game => GameCard.render(game, actions)));
     }
 
-    // Load data
-    const collection = Storage.getUserCollection(currentUser.id);
+    function renderResume(games) {
+        const [current, ...others] = games.filter(game => game.status === 'Playing');
+        document.getElementById('resume-heading').textContent =
+            games.length ? 'Lanjutkan bermain' : `Selamat datang, ${currentUser.username}`;
 
-    // Calculate Stats
-    const total = collection.length;
-    const playing = collection.filter(game => game.status === 'Playing').length;
-    const completed = collection.filter(game => game.status === 'Completed').length;
-    const wishlist = collection.filter(game => game.status === 'Wishlist').length;
-    const favorites = collection.filter(game => game.favorite).length;
-
-    // Update Stats DOM
-    document.getElementById('stat-total').textContent = total;
-    document.getElementById('stat-playing').textContent = playing;
-    document.getElementById('stat-completed').textContent = completed;
-    document.getElementById('stat-wishlist').textContent = wishlist;
-    document.getElementById('stat-favorites').textContent = favorites;
-
-    // Render Recently Added
-    const recentContainer = document.getElementById('recent-games-container');
-    if (recentContainer) {
-        // Sort descending by dateAdded
-        const sortedCollection = [...collection].sort((a, b) => {
-            const dateA = new Date(a.dateAdded || 0);
-            const dateB = new Date(b.dateAdded || 0);
-            return dateB - dateA;
-        });
-
-        const recentGames = sortedCollection.slice(0, 3);
-
-        if (recentGames.length === 0) {
-            recentContainer.innerHTML = `
-                <div style="text-align:center;padding:30px;color:var(--text-muted);">
-                    <p style="font-size:0.95rem;margin-bottom:15px;">No games in your collection yet.</p>
-                    <a href="add-game.html" class="btn btn-primary btn-sm">
-                        <i data-feather="plus-circle"></i> Add Game
-                    </a>
-                </div>
-            `;
-            UI.refreshIcons();
+        if (!current) {
+            resumeEl.innerHTML = games.length === 0 ? emptyCollection() : pickNext(games.filter(game => game.status === 'Wishlist'));
             return;
         }
 
-        recentContainer.innerHTML = '';
-        recentGames.forEach(game => {
-            const card = GameCard.render(
-                game,
-                (gameId) => {
-                    const g = collection.find(item => item.id === gameId);
-                    if (g) {
-                        const newFav = !g.favorite;
-                        Storage.updateGameInCollection(gameId, { favorite: newFav });
-                        Toast.success(newFav ? `Added "${g.title}" to favorites.` : `Removed "${g.title}" from favorites.`);
-                        window.location.reload(); // Refresh the page to update stats and list
-                    }
-                },
-                (gameId, gameTitle) => {
-                    Modal.confirm({
-                        title: 'Delete Game',
-                        message: `Are you sure you want to remove <strong>${gameTitle}</strong> from your collection?`,
-                        confirmText: 'Delete',
-                        isDanger: true,
-                        onConfirm: () => {
-                            Storage.deleteGameFromCollection(gameId);
-                            Toast.success(`"${gameTitle}" removed.`);
-                            window.location.reload();
-                        }
-                    });
-                }
-            );
-            recentContainer.appendChild(card);
-        });
-
-        UI.refreshIcons();
+        const url = `detail.html?id=${encodeURIComponent(current.id)}`;
+        resumeEl.innerHTML = `
+            <article class="resume">
+                <a class="resume-art" href="${url}" tabindex="-1" aria-hidden="true">${art(current.title, current.coverImage, 1280, { eager: true })}</a>
+                <div class="resume-info">
+                    <h2><a href="${url}">${esc(current.title)}</a></h2>
+                    <p class="muted">${esc(listOf(current.genres).join(', '))}</p>
+                    ${ratingText(current.rating)}
+                    ${current.notes ? `<p class="resume-note">${esc(current.notes)}</p>` : ''}
+                    <p class="muted resume-date">Di rak sejak ${formatDate(current.dateAdded)}</p>
+                    <div class="resume-actions">
+                        <a class="btn btn-primary" href="${url}">Buka catatan</a>
+                        <button type="button" class="btn" data-set-status="Completed" data-id="${esc(current.id)}">${icon('check')}Tandai tamat</button>
+                    </div>
+                </div>
+            </article>
+            ${others.length ? `
+                <h3 class="also-heading">Juga sedang dimainkan</h3>
+                <ul class="mini-list">${others.map(game => miniItem(game)).join('')}</ul>` : ''}
+        `;
     }
 
-    function formatDate(dateString) {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    function miniItem(game, action = '') {
+        return `<li class="mini">
+            <a href="detail.html?id=${encodeURIComponent(game.id)}">${art('', game.coverImage, 420)}<span>${esc(game.title)}</span></a>
+            ${action}
+        </li>`;
     }
-});
+
+    function pickNext(wishlist) {
+        if (wishlist.length === 0) {
+            return `<div class="empty">
+                <h2>Belum ada yang sedang dimainkan</h2>
+                <p>Ubah status game di rak menjadi Dimainkan, atau tambahkan game baru.</p>
+                <div class="empty-actions">
+                    <a class="btn btn-primary" href="add-game.html">${icon('plus')}Tambah game</a>
+                    <a class="btn" href="library.html">Buka rak</a>
+                </div>
+            </div>`;
+        }
+        return `
+            <p class="pick-lead">Belum ada yang sedang dimainkan. Ambil satu dari wishlist?</p>
+            <ul class="mini-list">
+                ${wishlist.slice(0, 4).map(game => miniItem(game, `<button type="button" class="btn btn-small" data-set-status="Playing" data-id="${esc(game.id)}">${icon('play')}Mulai</button>`)).join('')}
+            </ul>`;
+    }
+
+    function emptyCollection() {
+        return `<div class="empty">
+            <h2>Rak kamu masih kosong</h2>
+            <p>Cari game yang sedang atau sudah kamu mainkan, lalu taruh di rak. Kamu bisa memberi status, rating, dan catatan.</p>
+            <a class="btn btn-primary" href="add-game.html">${icon('plus')}Tambah game pertama</a>
+        </div>`;
+    }
+
+    /** Satu bagian rak per status; labelnya sekaligus menjadi statistik */
+    function renderBays(games) {
+        baysEl.replaceChildren(...STATUSES.flatMap(status => {
+            const group = games.filter(game => game.status === status.value);
+            if (group.length === 0) return [];
+
+            const bay = document.createElement('div');
+            bay.className = 'bay';
+            bay.innerHTML = `
+                <div class="bay-shelf"><ul class="spines"></ul></div>
+                <a class="bay-label" data-status="${status.value}" href="library.html?status=${status.value}">
+                    ${status.label} <strong>${group.length}</strong>
+                </a>`;
+            bay.querySelector('ul').append(...group.map(game => GameCard.spine(game)));
+            return [bay];
+        }));
+    }
+}

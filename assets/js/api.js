@@ -1,85 +1,59 @@
-/* assets/js/api.js */
+/* assets/js/api.js — satu-satunya pintu ke RAWG API */
 
 const API_KEY = 'd167c238225d49d79814a066c0a8a7f1';
 const BASE_URL = 'https://api.rawg.io/api';
 
+/** RAWG sering butuh beberapa detik, jadi jawabannya diingat selama tab terbuka */
+async function request(path, params = {}) {
+    const cacheKey = `rawg:${path}?${new URLSearchParams(params)}`;
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const query = new URLSearchParams({ key: API_KEY, ...params });
+    const response = await fetch(`${BASE_URL}${path}?${query}`);
+    if (!response.ok) throw new Error(`RAWG ${response.status}: ${path}`);
+    const data = await response.json();
+    try {
+        sessionStorage.setItem(cacheKey, JSON.stringify(data));
+    } catch (error) { /* kuota penuh: lanjut tanpa cache */ }
+    return data;
+}
+
+async function listGames(params) {
+    const data = await request('/games', params);
+    return { results: data.results || [], count: data.count || 0 };
+}
+
+const isoDate = (date) => date.toISOString().split('T')[0];
+
 export const Api = {
-    async searchGames(query, page = 1) {
-        try {
-            const url = `${BASE_URL}/games?key=${API_KEY}&search=${encodeURIComponent(query)}&page_size=20&page=${page}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Failed to fetch from RAWG');
-            const data = await response.json();
-            return {
-                results: data.results || [],
-                count: data.count || 0,
-                next: data.next || null,
-                previous: data.previous || null
-            };
-        } catch (error) {
-            console.error('API Error in searchGames:', error);
-            throw error;
-        }
+    searchGames(query, page = 1, pageSize = 20) {
+        return listGames({ search: query, page_size: pageSize, page });
     },
 
-    async getGameDetails(gameId) {
-        try {
-            const url = `${BASE_URL}/games/${gameId}?key=${API_KEY}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`Failed to fetch details for game ID ${gameId}`);
-            const data = await response.json();
-            return data;
-        } catch (error) {
-            console.error('API Error in getGameDetails:', error);
-            throw error;
-        }
+    getGameDetails(gameId) {
+        return request(`/games/${gameId}`);
     },
 
-    /**
-     * Fetch popular/top-rated games (by Metacritic + RAWG rating)
-     * @param {number} pageSize - number of results per page
-     * @param {number} page - page number
-     */
-    async getPopularGames(pageSize = 12, page = 1) {
-        try {
-            const url = `${BASE_URL}/games?key=${API_KEY}&ordering=-rating&metacritic=80,100&page_size=${pageSize}&page=${page}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Failed to fetch popular games');
-            const data = await response.json();
-            return {
-                results: data.results || [],
-                count: data.count || 0,
-                next: data.next || null,
-                previous: data.previous || null
-            };
-        } catch (error) {
-            console.error('API Error in getPopularGames:', error);
-            throw error;
-        }
+    async getScreenshots(gameId) {
+        const data = await request(`/games/${gameId}/screenshots`);
+        return (data.results || []).map(shot => shot.image);
     },
 
-    /**
-     * Fetch currently trending games (most recently added to user libraries)
-     * @param {number} pageSize - number of results per page
-     * @param {number} page - page number
-     */
-    async getTrendingGames(pageSize = 12, page = 1) {
-        try {
-            const toDate = new Date().toISOString().split('T')[0];
-            const fromDate = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-            const url = `${BASE_URL}/games?key=${API_KEY}&dates=${fromDate},${toDate}&ordering=-added&page_size=${pageSize}&page=${page}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Failed to fetch trending games');
-            const data = await response.json();
-            return {
-                results: data.results || [],
-                count: data.count || 0,
-                next: data.next || null,
-                previous: data.previous || null
-            };
-        } catch (error) {
-            console.error('API Error in getTrendingGames:', error);
-            throw error;
-        }
+    /** Rating tertinggi dengan skor Metacritic 80+ */
+    getPopularGames(pageSize = 20, page = 1) {
+        return listGames({ ordering: '-rating', metacritic: '80,100', page_size: pageSize, page });
+    },
+
+    /** Rilis setahun terakhir yang paling banyak dikoleksi */
+    getTrendingGames(pageSize = 20, page = 1) {
+        const now = new Date();
+        const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        return listGames({ dates: `${isoDate(yearAgo)},${isoDate(now)}`, ordering: '-added', page_size: pageSize, page });
+    },
+
+    /** Paling banyak dikoleksi sepanjang masa, dipakai untuk rak di halaman masuk */
+    getMostCollected(pageSize = 12) {
+        return listGames({ ordering: '-added', page_size: pageSize });
     }
 };

@@ -23,19 +23,13 @@ export const Validation = {
 
     validateConfirmPassword(password, confirmPassword) {
         if (!confirmPassword) return 'Silakan konfirmasi kata sandi Anda.';
-        if (password !== confirmPassword) return 'Passwords do not match.';
+        if (password !== confirmPassword) return 'Kata sandi tidak cocok.';
         return null;
     },
 
     checkEmailExists(email, excludeUserId = null) {
         const users = Storage.getUsers();
         return users.some(user => user.email.toLowerCase() === email.toLowerCase() && user.id !== excludeUserId);
-    },
-
-    validateRequired(value, fieldName = 'Field') {
-        if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
-            return `${fieldName} is required.`;
-        }
-        return null;
     }
 };
+
