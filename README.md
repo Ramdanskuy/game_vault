@@ -55,6 +55,8 @@ gamevault/
 ├── profile.html          # Halaman Info Pengguna & Preferensi Tema
 ├── manifest.json         # Nama, ikon, dan warna aplikasi saat dipasang
 ├── sw.js                 # Service worker untuk mode offline
+├── package.json          # Perintah tes; tidak ada pustaka yang dipasang
+├── tests/                # Tes otomatis
 ├── README.md             # Dokumentasi sistem
 ├── assets/
 │   ├── css/
@@ -162,6 +164,18 @@ npx http-server ./
 * Buka tautan yang tertera di terminal Anda.
 
 
+
+---
+
+## ✅ Tes Otomatis
+
+Hitungan statistik, target, cadangan, akun, dan daftar file offline dites dengan alat bawaan Node.js (versi 22 ke atas), tanpa memasang pustaka apa pun:
+
+```bash
+npm test
+```
+
+GitHub Actions menjalankan tes yang sama dan mencoba build Vercel setiap ada push. Tampilan halaman belum ikut dites otomatis.
 
 ---
 
