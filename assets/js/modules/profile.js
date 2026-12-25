@@ -1,6 +1,6 @@
 /* assets/js/modules/profile.js */
 import { Auth } from '../auth.js';
-import { deleteOnline, forget, isOnlineUser, logoutOnline, moveOnline, syncNow, syncStatus } from '../account.js';
+import { changeEmail, deleteOnline, forget, isOnlineUser, logoutOnline, moveOnline, refreshEmail, syncNow, syncStatus } from '../account.js';
 import { isCloudReady, sendPasswordReset } from '../cloud.js';
 import { DEMO_USER, Storage } from '../storage.js';
 import { Theme } from '../theme.js';
@@ -99,10 +99,12 @@ function start() {
 
         const newEmail = email.value.trim().toLowerCase();
         const errors = [
-            [username, Validation.validateUsername(username.value)],
-            [email, Validation.validateEmail(newEmail)
-                || (Validation.checkEmailExists(newEmail, currentUser.id) && 'Email ini sudah dipakai akun lain.')]
+            [username, Validation.validateUsername(username.value)]
         ];
+        if (!online) {
+            errors.push([email, Validation.validateEmail(newEmail)
+                || (Validation.checkEmailExists(newEmail, currentUser.id) && 'Email ini sudah dipakai akun lain.')]);
+        }
         if (password.value) {
             errors.push([password, Validation.validatePassword(password.value)]);
             errors.push([confirm, Validation.validateConfirmPassword(password.value, confirm.value)]);
@@ -115,7 +117,8 @@ function start() {
             return;
         }
 
-        const changes = { username: username.value.trim(), email: newEmail, bio: bio.value.trim() };
+        const changes = { username: username.value.trim(), bio: bio.value.trim() };
+        if (!online) changes.email = newEmail;
         if (password.value) changes.password = password.value;
         if (saveUser(changes)) {
             fillForm();
@@ -231,7 +234,7 @@ function start() {
     else if (currentUser.id !== DEMO_USER.id) isCloudReady().then(ready => { byId('move-row').hidden = !ready; });
 
     function setupOnline() {
-        for (const id of ['sync-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
+        for (const id of ['sync-row', 'email-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
         byId('password-field').hidden = true;
         email.disabled = true;
         byId('delete-info').textContent = 'Akun dan seluruh isi raknya dihapus permanen dari semua perangkat.';
@@ -246,6 +249,30 @@ function start() {
         document.addEventListener('syncchange', paintSync);
         byId('btn-sync').addEventListener('click', () => syncNow(currentUser.id));
 
+        // Tautan di email biasanya dibuka di tab lain, jadi diperiksa lagi saat kembali ke halaman ini
+        const checkEmail = async () => {
+            const changed = await refreshEmail(currentUser.id);
+            if (!changed) return;
+            currentUser.email = changed;
+            email.value = changed;
+            byId('email-info').textContent = 'Tautan konfirmasi dikirim ke email yang baru.';
+            Toast.success(`Email akun sudah diganti ke ${changed}.`, 8000);
+        };
+        checkEmail();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEmail(); });
+
+        byId('btn-email').addEventListener('click', () => askPassword({
+            title: 'Ganti email?',
+            message: `Email sekarang ${currentUser.email}. Setelah tautan di email baru diklik, masuk lagi di semua perangkat dengan email itu. Kata sandi dan isi rak tidak berubah.`,
+            withEmail: true,
+            submitText: 'Kirim tautan',
+            onSubmit: async (value, newEmail) => {
+                await changeEmail(currentUser, value, newEmail);
+                byId('email-info').textContent = `Tautan dikirim ke ${newEmail}. Kalau tidak sampai, periksa folder spam dan pastikan email itu belum dipakai akun lain.`;
+                Toast.success(`Tautan dikirim ke ${newEmail}.`, 8000);
+            }
+        }));
+
         byId('btn-reset').addEventListener('click', async (e) => {
             e.target.disabled = true;
             try {
@@ -258,14 +285,28 @@ function start() {
         });
     }
 
-    /** Dialog dengan isian kata sandi. onSubmit(password) boleh melempar error; pesannya tampil di bawah isian. */
-    function askPassword({ title, message, label, autocomplete, submitText, isDanger = false, validate, onSubmit }) {
+    const needPassword = (value) => (value ? null : 'Kata sandi diperlukan.');
+
+    function checkNewEmail(value) {
+        return Validation.validateEmail(value) || (value === currentUser.email ? 'Ini sudah email akunmu.' : null);
+    }
+
+    /**
+     * Dialog dengan isian kata sandi, dan email baru bila withEmail. Dialog ditutup setelah onSubmit(password, email)
+     * selesai. onSubmit boleh melempar error; pesannya tampil di bawah isian.
+     */
+    function askPassword({ title, message, withEmail = false, label = 'Kata sandi', autocomplete = 'current-password', submitText, isDanger = false, validate = needPassword, onSubmit }) {
         const dialog = Modal.open({
             title,
             body: `<form novalidate>
                 <div class="dialog-body">
                     <p>${esc(message)}</p>
-                    <div class="field dialog-password">
+                    ${withEmail ? `<div class="field dialog-field">
+                        <label for="dialog-email">Email baru</label>
+                        <input type="email" id="dialog-email" autocomplete="email" aria-describedby="dialog-email-error">
+                        <p class="field-error" id="dialog-email-error"></p>
+                    </div>` : ''}
+                    <div class="field dialog-field">
                         <label for="dialog-password">${label}</label>
                         <input type="password" id="dialog-password" autocomplete="${autocomplete}" aria-describedby="dialog-password-error">
                         <p class="field-error" id="dialog-password-error"></p>
@@ -277,15 +318,23 @@ function start() {
                 </div>
             </form>`
         });
-        const input = dialog.querySelector('input');
-        input.focus();
-        setupForm(dialog.querySelector('form'), () => [[input, validate(input.value)]], async () => {
+        const input = dialog.querySelector('#dialog-password');
+        const emailInput = dialog.querySelector('#dialog-email');
+        const newEmail = () => emailInput?.value.trim().toLowerCase();
+        (emailInput || input).focus();
+        setupForm(dialog.querySelector('form'), () => [
+            ...(emailInput ? [[emailInput, checkNewEmail(newEmail())]] : []),
+            [input, validate(input.value)]
+        ], async () => {
             try {
-                await onSubmit(input.value);
+                await onSubmit(input.value, newEmail());
+                dialog.close();
             } catch (error) {
                 console.error(error);
-                setFieldError(input, error.message);
-                input.focus();
+                const wrong = emailInput && /EMAIL/.test(error.code) ? emailInput : input;
+                const wrongPassword = autocomplete === 'current-password' && error.code === 'INVALID_LOGIN_CREDENTIALS';
+                setFieldError(wrong, wrongPassword ? 'Kata sandi salah.' : error.message);
+                wrong.focus();
             }
         });
     }
@@ -322,17 +371,10 @@ function start() {
             askPassword({
                 title,
                 message,
-                label: 'Kata sandi',
-                autocomplete: 'current-password',
                 submitText: 'Hapus akun',
                 isDanger: true,
-                validate: value => (value ? null : 'Kata sandi diperlukan.'),
                 onSubmit: async (value) => {
-                    try {
-                        await deleteOnline(currentUser, value);
-                    } catch (error) {
-                        throw error.code === 'INVALID_LOGIN_CREDENTIALS' ? new Error('Kata sandi salah.', { cause: error }) : error;
-                    }
+                    await deleteOnline(currentUser, value);
                     window.location.href = 'login.html';
                 }
             });

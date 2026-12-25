@@ -2,7 +2,7 @@ import { useDevice } from './browser.js';
 import { createFirebase } from './firebase.js';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteOnline, isOnlineUser, loginOnline, logoutOnline, moveOnline, registerOnline } from '../assets/js/account.js';
+import { changeEmail, deleteOnline, isOnlineUser, loginOnline, logoutOnline, moveOnline, refreshEmail, registerOnline, syncStatus } from '../assets/js/account.js';
 import { Auth } from '../assets/js/auth.js';
 import { getSession, isCloudReady, setConfig } from '../assets/js/cloud.js';
 import { getGoals, saveGoals } from '../assets/js/goal.js';
@@ -193,6 +193,62 @@ test('akun lokal yang emailnya sudah online digabung', async () => {
     Storage.addGameToCollection({ id: 's1', userId: local.id, rawgId: 60, title: 'Game 60' });
     await moveOnline(local, PASSWORD);
     assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 60']);
+});
+
+const NEW_EMAIL = 'budi.baru@contoh.com';
+const savedEmails = () => [Auth.getCurrentUser().email, Storage.getUsers().find(user => user.id === uid).email];
+
+test('email berganti setelah tautannya diklik, dan raknya tetap ada', async () => {
+    await changeEmail(Auth.getCurrentUser(), PASSWORD, ' Budi.Baru@Contoh.com ');
+    assert.deepEqual(firebase.mails.map(mail => mail.to), [NEW_EMAIL]);
+    assert.equal(await refreshEmail(uid), null); // belum diklik
+    assert.deepEqual(savedEmails(), [EMAIL, EMAIL]);
+
+    add(3); // belum sempat terkirim
+    firebase.mails[0].click();
+    assert.equal(await refreshEmail(uid), null);
+    assert.equal(syncStatus().code, 'SESSION_ENDED');
+    await assert.rejects(sync(uid), { code: 'SESSION_ENDED' });
+    await logoutOnline(uid);
+    await assert.rejects(loginOnline(EMAIL, PASSWORD), { code: 'INVALID_LOGIN_CREDENTIALS' });
+    await loginOnline(NEW_EMAIL, PASSWORD);
+    assert.deepEqual(savedEmails(), [NEW_EMAIL, NEW_EMAIL]);
+    assert.deepEqual([titles(), hasPending(uid)], [['Game 1', 'Game 2', 'Game 3'], false]);
+
+    useDevice('laptop');
+    await refreshEmail(uid);
+    await assert.rejects(sync(uid), { code: 'SESSION_ENDED' });
+    await loginOnline(NEW_EMAIL, PASSWORD);
+    assert.deepEqual([savedEmails()[0], titles().length], [NEW_EMAIL, 3]);
+});
+
+test('email yang berganti tanpa mengakhiri sesi ikut diperbarui', async () => {
+    firebase.users.set(NEW_EMAIL, firebase.users.get(EMAIL));
+    firebase.users.delete(EMAIL);
+    assert.equal(await refreshEmail(uid), NEW_EMAIL);
+    assert.deepEqual(savedEmails(), [NEW_EMAIL, NEW_EMAIL]);
+    assert.equal(await refreshEmail(uid), null);
+});
+
+test('token yang ditolak diperbarui dulu sebelum sesi dianggap berakhir', async () => {
+    const fetch = globalThis.fetch;
+    let rejected = 0;
+    globalThis.fetch = (url, options) => (url.includes(':lookup?') && !rejected++
+        ? Promise.resolve({ ok: false, status: 400, json: async () => ({ error: { message: 'INVALID_ID_TOKEN' } }) }) : fetch(url, options));
+    firebase.users.set(NEW_EMAIL, firebase.users.get(EMAIL));
+    firebase.users.delete(EMAIL);
+    assert.equal(await refreshEmail(uid), NEW_EMAIL);
+    await on('hp');
+});
+
+test('ganti email butuh kata sandi yang benar dan internet', async () => {
+    await assert.rejects(changeEmail(Auth.getCurrentUser(), 'salah123', NEW_EMAIL), { code: 'INVALID_LOGIN_CREDENTIALS' });
+    firebase.online = false;
+    await assert.rejects(changeEmail(Auth.getCurrentUser(), PASSWORD, NEW_EMAIL), { code: 'OFFLINE' });
+    assert.equal(await refreshEmail(uid), null);
+    firebase.online = true;
+    assert.equal(firebase.mails.length, 0);
+    await on('hp'); // sesinya tetap berlaku
 });
 
 const cloudGames = () => [...firebase.docs.keys()].filter(name => name.includes('/games/')).length;

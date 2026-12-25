@@ -1,7 +1,7 @@
-/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, keluar, hapus, dan sinkronisasi otomatis */
+/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, ganti email, keluar, hapus, dan sinkronisasi otomatis */
 import { Auth } from './auth.js';
 import { newGamesOnly } from './backup.js';
-import { clearSession, CloudError, deleteUser, getSession, signIn, signUp } from './cloud.js';
+import { clearSession, CloudError, deleteUser, fetchEmail, getSession, sendEmailChange, signIn, signUp } from './cloud.js';
 import { Storage, watchStorage } from './storage.js';
 import { erase, hasPending, profileOf, saveBase, sync } from './sync.js';
 import { Toast } from './components/toast.js';
@@ -22,6 +22,8 @@ export function forget(userId) {
     saveBase(userId, null);
 }
 
+const saveEmail = (uid, email) => Storage.saveUsers(Storage.getUsers().map(user => (user.id === uid ? { ...user, email } : user)));
+
 /** Akun sudah jadi walau kiriman pertama gagal; sisanya dikirim dari halaman berikutnya */
 const firstSync = (uid) => sync(uid, true).catch(console.error);
 
@@ -36,7 +38,9 @@ export async function registerOnline(username, email, password) {
 export async function loginOnline(email, password) {
     const uid = await signIn(email, password);
     const known = Storage.getUsers().some(user => user.id === uid);
-    if (!known) {
+    if (known) {
+        saveEmail(uid, email.trim().toLowerCase()); // bisa sudah diganti sejak terakhir masuk di sini
+    } else {
         // Isi sementara dicatat sebagai dasar, supaya profil dari database yang dipakai
         const user = newUser(uid, email, email.trim().split('@')[0]);
         Storage.addUser(user);
@@ -74,6 +78,29 @@ export async function moveOnline(user, password) {
     await firstSync(uid);
 }
 
+/** Emailnya baru berganti setelah tautan di email baru diklik; semua perangkat lalu harus masuk lagi */
+export async function changeEmail(user, password, newEmail) {
+    await signIn(user.email, password);
+    await sendEmailChange(newEmail);
+}
+
+/** Cocokkan email di browser ini dengan Firebase. Mengembalikan email yang baru, atau null bila tidak berganti. */
+export async function refreshEmail(uid) {
+    let email;
+    try {
+        email = await fetchEmail();
+    } catch (error) {
+        console.error(error);
+        if (['SESSION_ENDED', 'ACCOUNT_DELETED'].includes(error.code)) await syncNow(uid); // ditangani di sana
+        return null;
+    }
+    const user = Storage.getUsers().find(item => item.id === uid);
+    if (!user || user.email === email) return null;
+    saveEmail(uid, email);
+    Auth.startSession({ ...user, email });
+    return email;
+}
+
 /** Salinan di browser ini dihapus, kecuali masih ada perubahan yang belum sampai ke database */
 export async function logoutOnline(uid) {
     const error = await sync(uid).then(() => null, reason => reason);
@@ -98,11 +125,11 @@ export async function deleteOnline(user, password) {
 
 /* --- Sinkronisasi otomatis --- */
 
-let status = { state: 'busy', message: '' };
+let status = { state: 'busy', message: '', code: null };
 export const syncStatus = () => status;
 
-function setStatus(state, message = '') {
-    status = { state, message };
+function setStatus(state, message = '', code = null) {
+    status = { state, message, code };
     document.dispatchEvent(new CustomEvent('syncchange'));
 }
 
@@ -124,7 +151,7 @@ export async function syncNow(uid) {
             return false;
         }
         if (error.code === 'OFFLINE') setStatus('error', 'Tidak ada sambungan. Perubahan dikirim setelah tersambung lagi.');
-        else setStatus('error', error instanceof CloudError ? error.message : 'Penyimpanan browser penuh. Rak belum bisa disamakan.');
+        else setStatus('error', error instanceof CloudError ? error.message : 'Penyimpanan browser penuh. Rak belum bisa disamakan.', error.code);
         return false;
     }
 }

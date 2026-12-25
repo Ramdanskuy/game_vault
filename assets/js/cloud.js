@@ -9,10 +9,11 @@ const TIMEOUT = 20000;
 const WRONG_LOGIN = 'Email atau kata sandi salah.';
 const MESSAGES = {
     OFFLINE: 'Tidak bisa terhubung. Periksa internet, lalu coba lagi.',
-    SESSION_ENDED: 'Sesi akun online sudah berakhir. Keluar, lalu masuk lagi.',
+    SESSION_ENDED: 'Sesi berakhir karena email atau kata sandi diganti. Keluar, lalu masuk lagi.',
     ACCOUNT_DELETED: 'Akun ini sudah dihapus.',
     EMAIL_EXISTS: 'Email ini sudah terdaftar.',
     INVALID_EMAIL: 'Masukkan alamat email yang valid.',
+    INVALID_NEW_EMAIL: 'Masukkan alamat email yang valid.',
     INVALID_LOGIN_CREDENTIALS: WRONG_LOGIN,
     EMAIL_NOT_FOUND: WRONG_LOGIN,
     INVALID_PASSWORD: WRONG_LOGIN,
@@ -22,6 +23,7 @@ const MESSAGES = {
     RESOURCE_EXHAUSTED: 'Jatah harian database habis. Perubahan disimpan online besok.'
 };
 const ENDED = ['TOKEN_EXPIRED', 'USER_DISABLED', 'INVALID_REFRESH_TOKEN'];
+const REJECTED = [...ENDED, 'INVALID_ID_TOKEN', 'USER_NOT_FOUND', 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN'];
 const CONFLICTS = ['FAILED_PRECONDITION', 'ALREADY_EXISTS', 'ABORTED'];
 
 /** message sudah siap ditampilkan ke pengguna; code dipakai kode program */
@@ -133,6 +135,31 @@ async function getToken() {
     } catch (error) {
         if (error.code === 'USER_NOT_FOUND') throw new CloudError('ACCOUNT_DELETED');
         throw ENDED.includes(error.code) ? new CloudError('SESSION_ENDED') : error;
+    }
+}
+
+/** Kirim tautan ke email baru. Emailnya baru berganti setelah tautan itu diklik. */
+export async function sendEmailChange(newEmail) {
+    const { FIREBASE_API_KEY } = await getConfig();
+    await postJson(`${AUTH_URL}:sendOobCode?key=${FIREBASE_API_KEY}`,
+        { requestType: 'VERIFY_AND_CHANGE_EMAIL', idToken: await getToken(), newEmail: newEmail.trim().toLowerCase() }, { 'X-Firebase-Locale': 'id' });
+}
+
+/** Email akun ini menurut Firebase */
+export async function fetchEmail() {
+    const { FIREBASE_API_KEY } = await getConfig();
+    const lookup = async () => {
+        const { users } = await postJson(`${AUTH_URL}:lookup?key=${FIREBASE_API_KEY}`, { idToken: await getToken() });
+        return users[0].email;
+    };
+    try {
+        return await lookup();
+    } catch (error) {
+        if (!REJECTED.includes(error.code)) throw error;
+        // Database masih menerima idToken lama sampai satu jam. Dengan ditandai habis, getToken meminta
+        // yang baru, dan dari situ ketahuan apakah sesinya memang berakhir.
+        saveSession({ ...getSession(), expiresAt: 0 });
+        return lookup();
     }
 }
 
