@@ -106,6 +106,8 @@ Karena GameVault ditulis menggunakan teknologi standar sisi klien (*client-side*
 
 `config.js` tidak ikut Git. Tanpa kunci, koleksi yang tersimpan tetap bisa dibuka, tetapi pencarian dan info game dari RAWG tidak tampil. Bila aplikasi di-*hosting*, kunci tetap bisa dilihat pengunjung lewat browser.
 
+**Di Vercel**: tambahkan Environment Variable `RAWG_API_KEY` di *Settings > Environment Variables*, lalu deploy ulang. `vercel-build.sh` akan membuat `config.js` dari nilai itu.
+
 ### Menjalankan dengan Server Lokal:
 
 1. **VS Code (Direkomendasikan)**:

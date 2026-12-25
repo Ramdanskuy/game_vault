@@ -1,2 +1,5 @@
 # Kunci API pribadi
 assets/js/config.js
+
+# Hasil build Vercel
+dist/
