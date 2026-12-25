@@ -44,6 +44,6 @@ export const Modal = {
         dialog.querySelector('[data-confirm]').addEventListener('click', () => {
             dialog.close();
             onConfirm();
-        });
+        }, { once: true });
     }
 };

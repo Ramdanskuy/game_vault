@@ -4,6 +4,7 @@ import { STATUSES } from '../status.js';
 import { Modal } from './modal.js';
 import { icon } from '../icons.js';
 import { esc } from '../ui.js';
+import { playFields, readPlayFields, showPlayErrors, suggestDates } from '../playlog.js';
 
 const RATING_LABELS = ['Belum dinilai', 'Buruk', 'Kurang', 'Lumayan', 'Bagus', 'Mahakarya'];
 
@@ -51,10 +52,11 @@ export const GameForm = {
         const dialog = Modal.open({
             title,
             body: `
-                <form>
+                <form novalidate>
                     <div class="dialog-body">
                         <p class="dialog-game">${esc(game.title)}</p>
                         ${statusField(game.status)}
+                        ${playFields(game)}
                         ${ratingField(game.rating)}
                         <label class="check">
                             <input type="checkbox" name="favorite" ${game.favorite ? 'checked' : ''}>
@@ -73,9 +75,15 @@ export const GameForm = {
             `
         });
         dialog.querySelector('input[name="status"]:checked')?.focus();
-        dialog.querySelector('form').addEventListener('submit', (e) => {
+        const form = dialog.querySelector('form');
+        // Game baru mungkin sudah lama dimainkan, jadi tanggalnya tidak ditebak
+        if (game.id) form.addEventListener('change', (e) => { if (e.target.name === 'status') suggestDates(form, game); });
+        form.addEventListener('submit', (e) => {
             e.preventDefault();
-            onSave(readGameForm(e.target));
+            const { values, errors } = readPlayFields(form);
+            const invalid = showPlayErrors(form, errors);
+            if (invalid) return invalid.focus();
+            onSave({ ...readGameForm(form), ...values });
             dialog.close();
         });
     }

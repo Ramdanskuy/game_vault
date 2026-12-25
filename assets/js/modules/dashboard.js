@@ -6,6 +6,7 @@ import { icon } from '../icons.js';
 import { art, esc, formatDate, listOf } from '../ui.js';
 import { GameCard, ratingText } from '../components/gameCard.js';
 import { createGameActions } from '../components/gameActions.js';
+import { datesForStatus, formatHours } from '../playlog.js';
 import { Toast } from '../components/toast.js';
 
 const currentUser = Auth.getCurrentUser();
@@ -22,7 +23,9 @@ function start() {
     resumeEl.addEventListener('click', (e) => {
         const button = e.target.closest('[data-set-status]');
         if (!button) return;
-        const game = Storage.updateGameInCollection(button.dataset.id, { status: button.dataset.setStatus });
+        const { id, setStatus: status } = button.dataset;
+        const before = Storage.getUserCollection(currentUser.id).find(item => item.id === id);
+        const game = Storage.updateGameInCollection(id, { status, ...datesForStatus(before, status) });
         Toast.success(game.status === 'Completed' ? `${game.title} tamat. Selamat!` : `${game.title} mulai dimainkan.`);
         render();
         document.getElementById('resume-heading').scrollIntoView({ block: 'center' });
@@ -59,7 +62,7 @@ function start() {
                     <p class="muted">${esc(listOf(current.genres).join(', '))}</p>
                     ${ratingText(current.rating)}
                     ${current.notes ? `<p class="resume-note">${esc(current.notes)}</p>` : ''}
-                    <p class="muted resume-date">Di rak sejak ${formatDate(current.dateAdded)}</p>
+                    <p class="muted resume-date">${playedText(current)}</p>
                     <div class="resume-actions">
                         <a class="btn btn-primary" href="${url}">Buka catatan</a>
                         <button type="button" class="btn" data-set-status="Completed" data-id="${esc(current.id)}">${icon('check')}Tandai tamat</button>
@@ -70,6 +73,11 @@ function start() {
                 <h3 class="also-heading">Juga sedang dimainkan</h3>
                 <ul class="mini-list">${others.map(game => miniItem(game)).join('')}</ul>` : ''}
         `;
+    }
+
+    function playedText({ startedAt, dateAdded, hours }) {
+        const since = startedAt ? `Dimainkan sejak ${formatDate(startedAt)}` : `Di rak sejak ${formatDate(dateAdded)}`;
+        return hours ? `${since}, ${formatHours(hours)}` : since;
     }
 
     function miniItem(game, action = '') {

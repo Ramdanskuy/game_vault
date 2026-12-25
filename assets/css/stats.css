@@ -1,0 +1,126 @@
+/* assets/css/stats.css */
+.stats { --chart: var(--accent); max-width: 1180px; }
+[data-theme="light"] .stats { --chart: #8f6d00; }
+
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s5);
+    margin-top: var(--s5);
+    padding: var(--s5) clamp(20px, 2.6vw, 36px);
+    border-radius: var(--radius-l);
+    background: var(--panel);
+}
+
+.stat-tiles dt { font-weight: 600; }
+
+.stat-tiles strong {
+    display: block;
+    font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+    font-weight: 800;
+    font-stretch: 78%;
+    line-height: 1.1;
+}
+
+.stat-tiles span { color: var(--ink-2); font-size: 0.9375rem; }
+
+.stat-year {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+    font-weight: 600;
+}
+
+.stat-year[hidden] { display: none; }
+.stat-year .input { width: auto; }
+.stat-note { margin-top: var(--s4); }
+
+/* Batang berdiri di papan rak, satu kolom per bulan */
+.month-chart {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.month-plot {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 200px;
+    padding-top: 28px;
+    border-bottom: 6px solid var(--ledge-front);
+}
+
+.month-plot b { line-height: 1.5; }
+
+.month-bar {
+    flex: none;
+    width: min(24px, 70%);
+    border-radius: 4px 4px 0 0;
+    background: var(--chart);
+}
+
+.month-name {
+    display: block;
+    margin-top: var(--s2);
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+}
+
+.finished-title { margin: var(--s5) 0 var(--s2); font-size: 1rem; }
+
+.finished-list li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--s4);
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.finished-list a, .bars a { font-weight: 600; }
+.finished-list a:hover, .bars a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.stat-columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s7);
+    margin-top: var(--s8);
+}
+
+.stat-columns h2 { margin-bottom: var(--s4); }
+
+.bars { display: grid; gap: var(--s4); }
+
+.bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px var(--s3);
+}
+
+.bar-label { overflow-wrap: anywhere; }
+.bar-value { font-variant-numeric: tabular-nums; }
+
+.bar-track { grid-column: 1 / -1; height: 10px; }
+
+.bar-track span {
+    display: block;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: var(--chart);
+}
+
+.stat-stars { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.stat-stars .icon { width: 15px; height: 15px; }
+
+@media (max-width: 860px) {
+    .stat-columns { grid-template-columns: 1fr; margin-top: var(--s7); }
+}
+
+@media (max-width: 560px) {
+    .stat-tiles { grid-template-columns: 1fr; gap: var(--s4); }
+    .month-plot { height: 170px; }
+    .month-name { font-size: 0.8125rem; }
+}

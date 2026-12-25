@@ -149,6 +149,16 @@ select.input {
     outline-offset: 2px;
 }
 
+/* Catatan main: hanya isian yang cocok dengan status yang tampil */
+.play-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0 var(--s4);
+}
+
+form:has([name="status"][value="Wishlist"]:checked) .play-fields,
+form:not(:has([name="status"][value="Completed"]:checked)) [data-play="finishedAt"] { display: none; }
+
 /* Bintang: semua bintang sebelum pilihan ikut terisi */
 .rating-input {
     display: flex;
