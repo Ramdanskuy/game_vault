@@ -1,6 +1,6 @@
 /* assets/js/modules/addGame.js */
 import { Auth } from '../auth.js';
-import { Api, ApiKeyError } from '../api.js';
+import { Api, ApiKeyError, OfflineError } from '../api.js';
 import { Storage } from '../storage.js';
 import { GameCard } from '../components/gameCard.js';
 import { GameForm } from '../components/gameForm.js';
@@ -81,9 +81,11 @@ function start() {
         } catch (error) {
             if (id !== requestId) return;
             console.error(error);
-            const reason = error instanceof ApiKeyError
-                ? 'Kunci RAWG belum diisi. Isi di <code>assets/js/config.js</code>, lalu muat ulang halaman.'
-                : 'RAWG tidak bisa dihubungi atau menolak kunci API. Periksa koneksi internet dan kunci di <code>assets/js/config.js</code>, lalu muat ulang halaman.';
+            const reason = error instanceof OfflineError
+                ? 'Kamu sedang offline. Mencari game baru butuh internet, tetapi rak kamu tetap bisa dibuka.'
+                : error instanceof ApiKeyError
+                    ? 'Kunci RAWG belum diisi. Isi di <code>assets/js/config.js</code>, lalu muat ulang halaman.'
+                    : 'RAWG tidak bisa dihubungi atau menolak kunci API. Periksa koneksi internet dan kunci di <code>assets/js/config.js</code>, lalu muat ulang halaman.';
             resultsEl.innerHTML = `<div class="empty">
                 <h3>Daftar game gagal dimuat</h3>
                 <p>${reason}</p>

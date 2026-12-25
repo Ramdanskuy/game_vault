@@ -6,6 +6,7 @@ import { Validation } from '../validation.js';
 import { createBackup, newGamesOnly, readBackup } from '../backup.js';
 import { getGoals, saveGoals } from '../goal.js';
 import { today } from '../playlog.js';
+import { install, isAppleMobile, isInstalled, onInstallable } from '../pwa.js';
 import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
 import { Toast } from '../components/toast.js';
@@ -142,6 +143,17 @@ function start() {
     syncTheme();
     document.addEventListener('themechange', syncTheme);
     themeToggle.addEventListener('change', () => Theme.toggleTheme(currentUser.id));
+
+    onInstallable(() => { byId('install-row').hidden = false; });
+    byId('btn-install').addEventListener('click', async () => {
+        byId('install-row').hidden = true;
+        if (await install()) Toast.success('GameVault dipasang di perangkat ini.');
+    });
+    if (isAppleMobile() && !isInstalled()) {
+        byId('install-info').textContent = 'Di Safari, buka menu Bagikan lalu pilih Tambah ke Layar Utama. Akun dan rak di aplikasi terpisah dari Safari, jadi ekspor koleksi dulu dan impor lagi di sana.';
+        byId('btn-install').hidden = true;
+        byId('install-row').hidden = false;
+    }
 
     byId('btn-export').addEventListener('click', () => {
         const games = Storage.getUserCollection(currentUser.id);

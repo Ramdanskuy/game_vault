@@ -5,6 +5,8 @@ const BASE_URL = 'https://api.rawg.io/api';
 /** Kunci RAWG belum diisi. Kunci yang salah terbaca sebagai gangguan jaringan karena RAWG menolaknya tanpa header CORS. */
 export class ApiKeyError extends Error {}
 
+export class OfflineError extends Error {}
+
 /** Diimpor saat dibutuhkan, supaya halaman lain tetap jalan bila config.js belum dibuat */
 async function getApiKey() {
     const config = await import('./config.js').catch(() => ({}));
@@ -18,6 +20,7 @@ async function request(path, params = {}) {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached);
 
+    if (!navigator.onLine) throw new OfflineError('Perangkat sedang offline');
     const query = new URLSearchParams({ key: await getApiKey(), ...params });
     const response = await fetch(`${BASE_URL}${path}?${query}`);
     if (!response.ok) throw new Error(`RAWG ${response.status}: ${path}`);
