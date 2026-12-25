@@ -10,6 +10,7 @@ const WRONG_LOGIN = 'Email atau kata sandi salah.';
 const MESSAGES = {
     OFFLINE: 'Tidak bisa terhubung. Periksa internet, lalu coba lagi.',
     SESSION_ENDED: 'Sesi akun online sudah berakhir. Keluar, lalu masuk lagi.',
+    ACCOUNT_DELETED: 'Akun ini sudah dihapus.',
     EMAIL_EXISTS: 'Email ini sudah terdaftar.',
     INVALID_EMAIL: 'Masukkan alamat email yang valid.',
     INVALID_LOGIN_CREDENTIALS: WRONG_LOGIN,
@@ -20,7 +21,7 @@ const MESSAGES = {
     WEAK_PASSWORD: 'Kata sandi terlalu lemah. Pakai minimal 6 karakter.',
     RESOURCE_EXHAUSTED: 'Jatah harian database habis. Perubahan disimpan online besok.'
 };
-const ENDED = ['TOKEN_EXPIRED', 'USER_DISABLED', 'USER_NOT_FOUND', 'INVALID_REFRESH_TOKEN'];
+const ENDED = ['TOKEN_EXPIRED', 'USER_DISABLED', 'INVALID_REFRESH_TOKEN'];
 const CONFLICTS = ['FAILED_PRECONDITION', 'ALREADY_EXISTS', 'ABORTED'];
 
 /** message sudah siap ditampilkan ke pengguna; code dipakai kode program */
@@ -130,12 +131,20 @@ async function getToken() {
         });
         return data.id_token;
     } catch (error) {
+        if (error.code === 'USER_NOT_FOUND') throw new CloudError('ACCOUNT_DELETED');
         throw ENDED.includes(error.code) ? new CloudError('SESSION_ENDED') : error;
     }
 }
 
+/** Hapus akunnya saja. Firebase menolak bila pengguna tidak baru saja memasukkan kata sandi. */
+export async function deleteUser() {
+    const { FIREBASE_API_KEY } = await getConfig();
+    await postJson(`${AUTH_URL}:delete?key=${FIREBASE_API_KEY}`, { idToken: await getToken() });
+}
+
 /* --- Database ---
    users/{uid}               profil, target, dan "rev" yang berganti setiap ada perubahan
+                             (setelah akun dihapus hanya tersisa "deleted", supaya perangkat lain ikut keluar)
    users/{uid}/games/{key}   satu dokumen per game */
 
 function encode(value) {
@@ -175,8 +184,8 @@ export async function readShelf(uid, knownVersion) {
         if (error.code === 'NOT_FOUND') return null;
         throw error;
     }
-    const { profile = {}, goals = {} } = decodeFields(user.fields);
-    const shelf = { version: user.updateTime, profile, goals, games: null };
+    const { profile = {}, goals = {}, deleted = false } = decodeFields(user.fields);
+    const shelf = { version: user.updateTime, profile, goals, deleted, games: null };
     if (shelf.version === knownVersion) return shelf;
 
     shelf.games = {};
@@ -191,17 +200,18 @@ export async function readShelf(uid, knownVersion) {
 
 /**
  * Simpan perubahan sekaligus: semuanya masuk atau tidak sama sekali. Ditolak dengan kode CONFLICT bila
- * perangkat lain sudah menyimpan sesuatu setelah version. games = { key: game, atau null untuk dihapus }.
+ * perangkat lain sudah menyimpan sesuatu setelah version. games = { key: game, atau null untuk dihapus };
+ * sisanya (profile dan goals, atau deleted) menjadi isi dokumen pengguna.
  * Mengembalikan version yang baru.
  */
-export async function writeShelf(uid, version, { profile, goals, games }) {
+export async function writeShelf(uid, version, { games, ...user }) {
     const { documents, userPath, headers } = await openDatabase(uid);
     const writes = Object.entries(games).map(([key, game]) => {
         const name = `${userPath}/games/${key}`;
         return game ? { update: { name, fields: encodeFields(game) } } : { delete: name };
     });
     writes.push({
-        update: { name: userPath, fields: encodeFields({ profile, goals, rev: crypto.randomUUID() }) },
+        update: { name: userPath, fields: encodeFields({ ...user, rev: crypto.randomUUID() }) },
         currentDocument: version ? { updateTime: version } : { exists: false }
     });
     const { writeResults } = await postJson(`${DB_URL}/${documents}:commit`, { writes }, headers);

@@ -19,7 +19,7 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 
 ## 🌟 Fitur Utama
 
-1. **Akun Online**: Mendaftar, masuk, dan mengganti kata sandi lewat email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
+1. **Akun Online**: Mendaftar, masuk, dan mengganti kata sandi lewat email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Akun beserta seluruh datanya bisa dihapus dari halaman Profil. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
 2. **Manajemen Pustaka (CRUD)**:
 * **Create**: Cari game apa saja di database RAWG dan tambahkan ke pustaka Anda.
 * **Read**: Jelajahi koleksi Anda lengkap dengan gambar sampul, status, dan rating.
@@ -146,7 +146,7 @@ Akun online memakai Firebase paket gratis (Spark), tanpa kartu pembayaran.
 
 Kunci Firebase memang bisa dilihat pengunjung; yang melindungi data adalah `firestore.rules`, jadi langkah 3 wajib.
 
-**Cara kerjanya**: halaman tetap membaca dan menulis `LocalStorage`, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung.
+**Cara kerjanya**: halaman tetap membaca dan menulis `LocalStorage`, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung. Setelah akun dihapus, di database hanya tersisa penanda kosong, supaya perangkat lain ikut keluar dan tidak mengunggah raknya lagi.
 
 ### Mode Offline:
 
