@@ -35,7 +35,8 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 9. **Statistik**: Lihat game tamat per bulan, total jam main, genre yang dimainkan, dan sebaran rating.
 10. **Target Tahunan**: Pasang jumlah game yang ingin ditamatkan tahun ini atau tahun depan. Progresnya di Beranda terisi dari tanggal tamat tiap game.
 11. **Cadangan Koleksi**: Ekspor rak dan target tahunan ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
-12. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+12. **Bisa Dipasang (PWA)**: Pasang GameVault di HP atau laptop dari halaman Profil. Rak, detail, dan statistik tetap terbuka tanpa internet; pencarian game tetap membutuhkannya.
+13. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -51,6 +52,8 @@ gamevault/
 ├── detail.html           # Halaman Metadata Lengkap & Ulasan Pribadi
 ├── stats.html            # Statistik koleksi
 ├── profile.html          # Halaman Info Pengguna & Preferensi Tema
+├── manifest.json         # Nama, ikon, dan warna aplikasi saat dipasang
+├── sw.js                 # Service worker untuk mode offline
 ├── README.md             # Dokumentasi sistem
 ├── assets/
 │   ├── css/
@@ -75,6 +78,7 @@ gamevault/
 │       ├── stats.js        # Hitungan statistik
 │       ├── goal.js         # Target game tamat per tahun
 │       ├── backup.js       # Ekspor dan impor koleksi (JSON)
+│       ├── pwa.js          # Pemasangan aplikasi dan salinan sampul
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
 │       ├── config.example.js # Contoh pengaturan kunci RAWG
 │       ├── theme.js        # Pengubah tema
@@ -121,6 +125,10 @@ Karena GameVault ditulis menggunakan teknologi standar sisi klien (*client-side*
 `config.js` tidak ikut Git. Tanpa kunci, koleksi yang tersimpan tetap bisa dibuka, tetapi pencarian dan info game dari RAWG tidak tampil. Bila aplikasi di-*hosting*, kunci tetap bisa dilihat pengunjung lewat browser.
 
 **Di Vercel**: tambahkan Environment Variable `RAWG_API_KEY` di *Settings > Environment Variables*, lalu deploy ulang. `vercel-build.sh` akan membuat `config.js` dari nilai itu.
+
+### Mode Offline:
+
+Salinan file aplikasi disimpan saat halaman pertama kali dibuka. Selama ada internet, file selalu diambil dari server, jadi perubahan kode langsung terlihat. Setiap file HTML, CSS, atau JavaScript baru perlu ditambahkan ke daftar `FILES` di `sw.js`; deploy di Vercel akan ditolak bila ada yang terlewat. Mode offline hanya jalan di HTTPS atau `localhost`.
 
 ### Menjalankan dengan Server Lokal:
 
