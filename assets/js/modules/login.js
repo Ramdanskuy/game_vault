@@ -12,6 +12,7 @@ const email = document.getElementById('email');
 const password = document.getElementById('password');
 const forgot = document.getElementById('btn-forgot');
 
+sessionStorage.removeItem('gamevault_masuk_lagi'); // lihat askLogin di app.js
 isCloudReady().then(ready => { forgot.hidden = !ready; });
 
 setupForm(form,

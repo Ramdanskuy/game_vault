@@ -11,15 +11,24 @@ export function createFirebase() {
     const reply = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
     const fail = (status, code) => reply({ error: { message: code, status: code } }, status);
     const now = () => new Date(Date.UTC(2026, 0, 1) + ++clock).toISOString();
-    const tokenOf = (uid) => `token-${uid}`;
+    const tokenOf = (user) => `token-${user.uid}/${user.generation}`;
+    const uidOf = (token) => token.split('/')[0].replace('token-', '');
 
     function login(email, user) {
-        return reply({ localId: user.uid, email, idToken: tokenOf(user.uid), refreshToken: `${user.uid}/${user.generation}`, expiresIn: '3600' });
+        return reply({ localId: user.uid, email, idToken: tokenOf(user), refreshToken: `${user.uid}/${user.generation}`, expiresIn: '3600' });
     }
 
-    function account(action, { email, password, idToken }) {
-        if (action === 'delete') {
-            for (const [key, { uid }] of users) if (idToken === tokenOf(uid)) users.delete(key);
+    function account(action, { email, password, idToken, requestType, newEmail }) {
+        if (idToken) {
+            const [oldEmail, owner] = [...users].find(([, item]) => item.uid === uidOf(idToken)) || [];
+            if (!owner) return fail(400, 'USER_NOT_FOUND');
+            if (idToken !== tokenOf(owner)) return fail(400, 'TOKEN_EXPIRED');
+            if (action === 'lookup') return reply({ users: [{ localId: owner.uid, email: oldEmail }] });
+            if (action === 'delete') users.delete(oldEmail);
+            // Seperti Firebase, email yang sudah dipakai tidak diberitahukan; tautannya saja yang tidak dikirim
+            if (requestType === 'VERIFY_AND_CHANGE_EMAIL' && !users.has(newEmail)) {
+                firebase.mails.push({ to: newEmail, click() { users.delete(oldEmail); users.set(newEmail, owner); owner.generation++; } });
+            }
             return reply({});
         }
         const user = users.get(email);
@@ -38,7 +47,7 @@ export function createFirebase() {
         const user = [...users.values()].find(item => item.uid === uid);
         if (!user) return fail(400, 'USER_NOT_FOUND');
         if (user.generation !== Number(generation)) return fail(400, 'TOKEN_EXPIRED');
-        return reply({ id_token: tokenOf(uid), refresh_token: `${uid}/${generation}`, expires_in: '3600' });
+        return reply({ id_token: tokenOf(user), refresh_token: `${uid}/${generation}`, expires_in: '3600' });
     }
 
     function commit({ writes }) {
@@ -59,7 +68,7 @@ export function createFirebase() {
         const path = decodeURIComponent(url.pathname).replace('/v1/', '');
         const names = path.endsWith(':commit') ? JSON.parse(body).writes.map(write => write.delete || write.update.name) : [path];
         // Sama dengan firestore.rules: hanya data milik sendiri
-        if (!names.every(name => headers.Authorization === `Bearer ${tokenOf(name.slice(PROJECT.length).split('/')[2])}`)) return fail(403, 'PERMISSION_DENIED');
+        if (!names.every(name => uidOf(headers.Authorization.replace('Bearer ', '')) === name.slice(PROJECT.length).split('/')[2])) return fail(403, 'PERMISSION_DENIED');
 
         if (path.endsWith(':commit')) return commit(JSON.parse(body));
         if (!path.endsWith('/games')) return docs.has(path) ? reply({ name: path, ...docs.get(path) }) : fail(404, 'NOT_FOUND');
@@ -74,6 +83,7 @@ export function createFirebase() {
         online: true,
         lists: 0, // berapa kali seluruh rak dibaca
         beforeCommit: null, // dipanggil sekali, untuk meniru perangkat lain yang menyimpan lebih dulu
+        mails: [], // tautan ganti email yang terkirim; click() meniru pengguna yang mengekliknya
         users,
         docs,
         async fetch(address, options = {}) {

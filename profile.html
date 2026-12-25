@@ -51,7 +51,7 @@
                 <div class="field">
                     <label for="edit-email">Email</label>
                     <input type="email" id="edit-email" autocomplete="email" aria-describedby="edit-email-error edit-email-hint">
-                    <p class="muted" id="edit-email-hint" hidden>Email akun online tidak bisa diganti.</p>
+                    <p class="muted" id="edit-email-hint" hidden>Email akun online diganti lewat Pengaturan di bawah.</p>
                     <p class="field-error" id="edit-email-error"></p>
                 </div>
                 <div class="field">
@@ -91,6 +91,13 @@
                         <p class="muted" id="sync-info" role="status"></p>
                     </div>
                     <button type="button" class="btn" id="btn-sync">Samakan sekarang</button>
+                </div>
+                <div class="setting setting-wrap" id="email-row" hidden>
+                    <div>
+                        <p class="field-label">Email</p>
+                        <p class="muted" id="email-info" role="status">Tautan konfirmasi dikirim ke email yang baru.</p>
+                    </div>
+                    <button type="button" class="btn" id="btn-email">Ganti email</button>
                 </div>
                 <div class="setting setting-wrap" id="reset-row" hidden>
                     <div>

@@ -19,7 +19,7 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 
 ## 🌟 Fitur Utama
 
-1. **Akun Online**: Mendaftar, masuk, dan mengganti kata sandi lewat email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Akun beserta seluruh datanya bisa dihapus dari halaman Profil. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
+1. **Akun Online**: Mendaftar, masuk, serta mengganti kata sandi atau email lewat tautan yang dikirim ke email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Akun beserta seluruh datanya bisa dihapus dari halaman Profil. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
 2. **Manajemen Pustaka (CRUD)**:
 * **Create**: Cari game apa saja di database RAWG dan tambahkan ke pustaka Anda.
 * **Read**: Jelajahi koleksi Anda lengkap dengan gambar sampul, status, dan rating.
