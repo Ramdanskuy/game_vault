@@ -6,6 +6,7 @@ import { statusOf } from '../status.js';
 import { icon } from '../icons.js';
 import { art, esc, formatDate, listOf, thumb } from '../ui.js';
 import { statusField, ratingField } from '../components/gameForm.js';
+import { isPlayField, playFields, readPlayFields, showPlayErrors, suggestDates } from '../playlog.js';
 import { confirmDelete } from '../components/gameActions.js';
 import { Toast } from '../components/toast.js';
 
@@ -29,6 +30,7 @@ function start() {
     document.getElementById('detail-meta').textContent =
         [formatDate(game.releaseDate) && `Rilis ${formatDate(game.releaseDate)}`, `di rak sejak ${formatDate(game.dateAdded)}`].filter(Boolean).join(', ');
     document.getElementById('detail-status').innerHTML = statusField(game.status);
+    document.getElementById('detail-play').innerHTML = playFields(game);
     document.getElementById('detail-rating').innerHTML = ratingField(game.rating);
     form.favorite.checked = Boolean(game.favorite);
     notesForm.notes.value = game.notes || '';
@@ -39,16 +41,28 @@ function start() {
 
     loadRawg();
 
-    // Status, rating, dan favorit langsung tersimpan saat dipilih
+    // Semua isian di atas langsung tersimpan saat diubah
     form.addEventListener('submit', (e) => e.preventDefault());
-    form.addEventListener('change', () => {
+    form.addEventListener('change', (e) => {
+        if (e.target.name === 'status') suggestDates(form, game);
+        const { values, errors } = readPlayFields(form);
+        // Tanggal yang baru separuh diketik belum benar; pesannya muncul setelah isiannya ditinggalkan
+        if (isPlayField(e.target) && errors[e.target.name]) return;
+        showPlayErrors(form, errors);
         game = Storage.updateGameInCollection(game.id, {
             status: form.elements.status.value,
             rating: parseInt(form.elements.rating.value, 10),
-            favorite: form.favorite.checked
+            favorite: form.favorite.checked,
+            ...values
         });
         renderCase();
         Toast.success('Perubahan disimpan.', 1800);
+    });
+    form.addEventListener('focusout', (e) => {
+        if (!isPlayField(e.target)) return;
+        const { errors } = readPlayFields(form);
+        showPlayErrors(form, errors);
+        if (!errors[e.target.name]) e.target.value = game[e.target.name] || ''; // tampilkan angka yang sudah dibulatkan
     });
 
     notesForm.addEventListener('input', () => {

@@ -92,6 +92,9 @@
 .auth-submit { width: 100%; min-height: 48px; }
 .auth-alt { margin-top: var(--s5); }
 
+.auth-demo { margin-top: var(--s3); }
+.auth-demo p { margin-top: var(--s2); font-size: 0.875rem; }
+
 @media (max-width: 860px) {
     .auth {
         grid-template-columns: 1fr;

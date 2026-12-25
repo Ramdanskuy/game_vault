@@ -8,6 +8,7 @@ const LINKS = [
     { href: 'index.html', label: 'Beranda', icon: 'home', match: ['index.html', ''] },
     { href: 'library.html', label: 'Rak', icon: 'shelf', match: ['library.html', 'detail.html'] },
     { href: 'add-game.html', label: 'Tambah', icon: 'plus', match: ['add-game.html'] },
+    { href: 'stats.html', label: 'Statistik', icon: 'chart', match: ['stats.html'] },
     { href: 'profile.html', label: 'Profil', icon: 'user', match: ['profile.html'] }
 ];
 

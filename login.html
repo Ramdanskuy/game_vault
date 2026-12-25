@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Masuk - GameVault</title>
+    <meta name="description" content="Simpan koleksi game kamu dalam satu rak. Catat status, rating, dan kesan, lalu cari game baru dari RAWG.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GameVault">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:title" content="Masuk ke GameVault">
+    <meta property="og:description" content="Simpan koleksi game kamu dalam satu rak. Catat status, rating, dan kesan, lalu cari game baru dari RAWG.">
+    <meta property="og:url" content="https://game-vault-mocha-ten.vercel.app/login.html">
+    <meta property="og:image" content="https://game-vault-mocha-ten.vercel.app/assets/images/og-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Rak GameVault berisi sampul game">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,6 +56,11 @@
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit">Masuk</button>
             </form>
+
+            <div class="auth-demo">
+                <button type="button" class="btn auth-submit" id="btn-demo"><span data-icon="play"></span>Coba akun demo</button>
+                <p class="muted">Langsung masuk ke rak contoh, tanpa mendaftar.</p>
+            </div>
 
             <p class="auth-alt">Belum punya akun? <a class="text-link" href="register.html">Daftar</a></p>
         </div>

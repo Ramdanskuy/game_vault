@@ -405,8 +405,13 @@ h2 {
 }
 
 /* ─── HP: menu pindah ke bawah, dekat jempol ───────────────── */
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
     .user-link span:not(.avatar) { display: none; }
+}
+
+/* Tablet: lima menu hanya muat tanpa ikon */
+@media (min-width: 761px) and (max-width: 900px) {
+    .nav .icon { display: none; }
 }
 
 @media (max-width: 760px) {

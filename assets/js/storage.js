@@ -7,6 +7,17 @@ const KEYS = {
     SETTINGS: 'gamevault_settings'
 };
 
+// Akun contoh untuk mencoba aplikasi tanpa mendaftar
+export const DEMO_USER = {
+    id: 'user-dummy-1',
+    username: 'gamer_pro',
+    email: 'gamer@example.com',
+    password: 'password123', // simple plaintext password for dummy testing
+    bio: 'Suka RPG dan petualangan open-world.',
+    avatarDataUrl: null,
+    joinDate: '2026-01-01T00:00:00.000Z'
+};
+
 // Koleksi contoh untuk akun demo
 const SEED_GAMES = [
     {
@@ -19,6 +30,9 @@ const SEED_GAMES = [
         platforms: 'PC, PlayStation 4, Xbox One, PlayStation 5, Xbox Series S/X, Nintendo Switch',
         releaseDate: '2015-05-18',
         status: 'Completed',
+        startedAt: '2026-01-15',
+        finishedAt: '2026-03-28',
+        hours: 92,
         rating: 5,
         favorite: true,
         notes: 'Mahakarya. Cerita dan karakternya yang terbaik sejauh ini.',
@@ -34,6 +48,9 @@ const SEED_GAMES = [
         platforms: 'PC, PlayStation 4, Xbox One',
         releaseDate: '2018-10-26',
         status: 'Completed',
+        startedAt: '2026-04-02',
+        finishedAt: '2026-06-14',
+        hours: 71,
         rating: 5,
         favorite: true,
         notes: 'Arthur Morgan adalah protagonis terbaik sepanjang sejarah game.',
@@ -49,6 +66,8 @@ const SEED_GAMES = [
         platforms: 'PC, PlayStation 4, Xbox One, PlayStation 5, Xbox Series S/X',
         releaseDate: '2020-12-10',
         status: 'Playing',
+        startedAt: '2026-03-01',
+        hours: 38,
         rating: 4,
         favorite: false,
         notes: 'Bug sudah banyak diperbaiki, Night City detailnya luar biasa.',
@@ -75,18 +94,7 @@ const SEED_GAMES = [
 function initializeDummyData() {
     // 1. Seed dummy users
     if (!localStorage.getItem(KEYS.USERS)) {
-        const dummyUsers = [
-            {
-                id: 'user-dummy-1',
-                username: 'gamer_pro',
-                email: 'gamer@example.com',
-                password: 'password123', // simple plaintext password for dummy testing
-                bio: 'Suka RPG dan petualangan open-world.',
-                avatarDataUrl: null,
-                joinDate: new Date('2026-01-01T00:00:00Z').toISOString()
-            }
-        ];
-        localStorage.setItem(KEYS.USERS, JSON.stringify(dummyUsers));
+        localStorage.setItem(KEYS.USERS, JSON.stringify([DEMO_USER]));
     } else {
         // Migrate existing users to ensure all fields exist
         const users = JSON.parse(localStorage.getItem(KEYS.USERS));
@@ -111,6 +119,12 @@ function initializeDummyData() {
             if (seed && (game.rawgId !== seed.rawgId || game.coverImage !== seed.coverImage)) {
                 game.rawgId = seed.rawgId;
                 game.coverImage = seed.coverImage;
+                changed = true;
+            }
+            // Data contoh dari sebelum ada catatan main
+            if (seed?.startedAt && game.startedAt === undefined && game.status === seed.status) {
+                const { startedAt, finishedAt = '', hours } = seed;
+                Object.assign(game, { startedAt, finishedAt, hours });
                 changed = true;
             }
         });

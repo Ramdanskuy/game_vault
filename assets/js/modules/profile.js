@@ -3,6 +3,9 @@ import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
 import { Theme } from '../theme.js';
 import { Validation } from '../validation.js';
+import { createBackup, newGamesOnly, readBackup } from '../backup.js';
+import { getGoals, saveGoals } from '../goal.js';
+import { today } from '../playlog.js';
 import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
 import { Toast } from '../components/toast.js';
@@ -22,6 +25,7 @@ function start() {
     const password = byId('edit-password');
     const confirm = byId('edit-confirm');
     const fileInput = byId('avatar-file');
+    const importInput = byId('import-file');
     const themeToggle = byId('theme-toggle');
 
     const getUser = () => Storage.getUsers().find(user => user.id === currentUser.id) || currentUser;
@@ -44,6 +48,7 @@ function start() {
             ? `${games.length} game beserta rating dan catatannya akan dihapus permanen.`
             : 'Rak sudah kosong.';
         byId('btn-clear').disabled = games.length === 0;
+        byId('btn-export').disabled = games.length === 0;
     }
 
     function fillForm() {
@@ -137,6 +142,73 @@ function start() {
     syncTheme();
     document.addEventListener('themechange', syncTheme);
     themeToggle.addEventListener('change', () => Theme.toggleTheme(currentUser.id));
+
+    byId('btn-export').addEventListener('click', () => {
+        const games = Storage.getUserCollection(currentUser.id);
+        const url = URL.createObjectURL(new Blob([createBackup(games, getGoals(currentUser.id))], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `gamevault-${today()}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        Toast.success(`Cadangan berisi ${games.length} game dibuat.`);
+    });
+
+    byId('btn-import').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', async () => {
+        const file = importInput.files[0];
+        importInput.value = '';
+        if (!file) return;
+
+        let backup;
+        try {
+            backup = readBackup(await file.text());
+        } catch (error) {
+            console.error(error);
+            Toast.error('File itu bukan cadangan GameVault yang bisa dibaca.');
+            return;
+        }
+
+        const added = newGamesOnly(backup.games, Storage.getUserCollection(currentUser.id));
+        const owned = backup.games.length - added.length;
+        // Target yang sudah dipasang di sini tidak ditimpa
+        const goals = getGoals(currentUser.id);
+        const newYears = Object.keys(backup.goals).filter(year => !goals[year]);
+        const addedText = [
+            added.length && `${added.length} game`,
+            newYears.length && `target ${newYears.join(', ')}`
+        ].filter(Boolean).join(' dan ');
+        const skipped = [
+            owned && `${owned} game sudah ada di rak dan tidak diubah.`,
+            backup.invalid && `${backup.invalid} data rusak dilewati.`
+        ].filter(Boolean).join(' ');
+        if (!addedText) {
+            Toast.info(`Tidak ada yang baru untuk ditambahkan. ${skipped}`);
+            return;
+        }
+
+        Modal.confirm({
+            title: 'Impor koleksi?',
+            message: `Yang akan ditambahkan: ${addedText}. ${skipped}`.trim(),
+            confirmText: 'Tambahkan',
+            onConfirm: () => {
+                try {
+                    Storage.saveCollections([...Storage.getCollections(), ...added.map((game, index) => ({
+                        id: `game-${Date.now()}-${index}`,
+                        userId: currentUser.id,
+                        ...game
+                    }))]);
+                    if (newYears.length) saveGoals(currentUser.id, { ...backup.goals, ...goals });
+                } catch (error) {
+                    console.error(error);
+                    Toast.error('Penyimpanan browser penuh. Koleksi belum diimpor.');
+                    return;
+                }
+                Toast.success(`Berhasil ditambahkan: ${addedText}.`);
+                renderProfile();
+            }
+        });
+    });
 
     byId('btn-logout').addEventListener('click', () => {
         Auth.logout();

@@ -1,5 +1,5 @@
 /* assets/js/auth.js */
-import { Storage } from './storage.js';
+import { DEMO_USER, Storage } from './storage.js';
 
 export const Auth = {
     register(username, email, password) {
@@ -19,16 +19,24 @@ export const Auth = {
     login(email, password) {
         const users = Storage.getUsers();
         const user = users.find(u => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
-        if (user) {
-            const sessionUser = {
-                id: user.id,
-                username: user.username,
-                email: user.email
-            };
-            Storage.setCurrentUser(sessionUser);
-            return { success: true, user: sessionUser };
-        }
+        if (user) return this.startSession(user);
         return { success: false, message: 'Email atau kata sandi salah.' };
+    },
+
+    /** Dicari lewat id, jadi tetap jalan walau email atau kata sandi akun demo sudah diubah */
+    loginDemo() {
+        let user = Storage.getUsers().find(u => u.id === DEMO_USER.id);
+        if (!user) {
+            user = DEMO_USER;
+            Storage.addUser(user);
+        }
+        return this.startSession(user);
+    },
+
+    startSession({ id, username, email }) {
+        const user = { id, username, email };
+        Storage.setCurrentUser(user);
+        return { success: true, user };
     },
 
     logout() {

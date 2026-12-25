@@ -5,7 +5,11 @@ import { STATUSES } from '../status.js';
 import { icon } from '../icons.js';
 import { art, esc, formatDate, listOf } from '../ui.js';
 import { GameCard, ratingText } from '../components/gameCard.js';
+import { GamePicker } from '../components/gamePicker.js';
+import { GoalCard } from '../components/goalCard.js';
 import { createGameActions } from '../components/gameActions.js';
+import { datesForStatus, formatHours } from '../playlog.js';
+import { getGoals, goalProgress, thisYear } from '../goal.js';
 import { Toast } from '../components/toast.js';
 
 const currentUser = Auth.getCurrentUser();
@@ -15,18 +19,37 @@ function start() {
     const resumeEl = document.getElementById('resume');
     const baysEl = document.getElementById('bays');
     const recentEl = document.getElementById('recent-games');
+    const pickBtn = document.getElementById('btn-pick');
+    const goalEl = document.getElementById('goal-section');
     const actions = createGameActions(render);
+    const wishlist = () => Storage.getUserCollection(currentUser.id).filter(game => game.status === 'Wishlist');
 
     render();
 
     resumeEl.addEventListener('click', (e) => {
         const button = e.target.closest('[data-set-status]');
-        if (!button) return;
-        const game = Storage.updateGameInCollection(button.dataset.id, { status: button.dataset.setStatus });
-        Toast.success(game.status === 'Completed' ? `${game.title} tamat. Selamat!` : `${game.title} mulai dimainkan.`);
+        if (button) setStatus(button.dataset.id, button.dataset.setStatus);
+    });
+    pickBtn.addEventListener('click', () => GamePicker.open(wishlist(), game => setStatus(game.id, 'Playing')));
+    document.getElementById('btn-goal').addEventListener('click', () => GoalCard.edit(currentUser.id, render));
+
+    function setStatus(id, status) {
+        const before = Storage.getUserCollection(currentUser.id).find(item => item.id === id);
+        const game = Storage.updateGameInCollection(id, { status, ...datesForStatus(before, status) });
+        Toast.success(game.status === 'Completed'
+            ? `${game.title} tamat. ${reachesGoal(game) ? `Target ${thisYear()} tercapai!` : 'Selamat!'}`
+            : `${game.title} mulai dimainkan.`);
         render();
         document.getElementById('resume-heading').scrollIntoView({ block: 'center' });
-    });
+    }
+
+    /** Benar hanya untuk game yang tepat menggenapi target tahun ini */
+    function reachesGoal(game) {
+        const year = thisYear();
+        const target = getGoals(currentUser.id)[year];
+        return Boolean(target) && game.finishedAt.startsWith(String(year))
+            && goalProgress(Storage.getUserCollection(currentUser.id), year, target).done === target;
+    }
 
     function render() {
         const games = Storage.getUserCollection(currentUser.id)
@@ -34,14 +57,19 @@ function start() {
 
         document.getElementById('bays-section').hidden = games.length === 0;
         document.getElementById('recent-section').hidden = games.length === 0;
+        goalEl.hidden = games.length === 0;
 
+        pickBtn.hidden = wishlist().length === 0;
         renderResume(games);
+        GoalCard.render(goalEl, currentUser.id, games);
         renderBays(games);
         recentEl.replaceChildren(...games.slice(0, 6).map(game => GameCard.render(game, actions)));
     }
 
     function renderResume(games) {
-        const [current, ...others] = games.filter(game => game.status === 'Playing');
+        // Yang paling baru dimulai tampil paling besar
+        const [current, ...others] = games.filter(game => game.status === 'Playing')
+            .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
         document.getElementById('resume-heading').textContent =
             games.length ? 'Lanjutkan bermain' : `Selamat datang, ${currentUser.username}`;
 
@@ -59,7 +87,7 @@ function start() {
                     <p class="muted">${esc(listOf(current.genres).join(', '))}</p>
                     ${ratingText(current.rating)}
                     ${current.notes ? `<p class="resume-note">${esc(current.notes)}</p>` : ''}
-                    <p class="muted resume-date">Di rak sejak ${formatDate(current.dateAdded)}</p>
+                    <p class="muted resume-date">${playedText(current)}</p>
                     <div class="resume-actions">
                         <a class="btn btn-primary" href="${url}">Buka catatan</a>
                         <button type="button" class="btn" data-set-status="Completed" data-id="${esc(current.id)}">${icon('check')}Tandai tamat</button>
@@ -70,6 +98,11 @@ function start() {
                 <h3 class="also-heading">Juga sedang dimainkan</h3>
                 <ul class="mini-list">${others.map(game => miniItem(game)).join('')}</ul>` : ''}
         `;
+    }
+
+    function playedText({ startedAt, dateAdded, hours }) {
+        const since = startedAt ? `Dimainkan sejak ${formatDate(startedAt)}` : `Di rak sejak ${formatDate(dateAdded)}`;
+        return hours ? `${since}, ${formatHours(hours)}` : since;
     }
 
     function miniItem(game, action = '') {

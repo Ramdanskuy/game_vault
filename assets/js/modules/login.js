@@ -22,3 +22,8 @@ setupAuthForm(form,
             password.focus();
         }
     });
+
+document.getElementById('btn-demo').addEventListener('click', () => {
+    Auth.loginDemo();
+    window.location.href = 'index.html';
+});

@@ -30,7 +30,12 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 4. **Pencarian Interaktif**: Cari game baik di dalam koleksi lokal maupun langsung di database eksternal RAWG.
 5. **Penggantian Tema**: Mendukung Mode Gelap (bawaan) dan Mode Terang yang estetik dengan preferensi pengguna yang tersimpan.
 6. **Notifikasi Toast**: Pop-up konfirmasi interaktif untuk setiap aksi pengguna.
-7. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+7. **Catatan Main**: Simpan tanggal mulai, tanggal tamat, dan jam main tiap game. Tanggal terisi otomatis saat status diganti dan bisa dikoreksi.
+8. **Pilihkan Game**: Ambil satu game acak dari Wishlist, bisa disaring per genre, lalu langsung mulai main.
+9. **Statistik**: Lihat game tamat per bulan, total jam main, genre yang dimainkan, dan sebaran rating.
+10. **Target Tahunan**: Pasang jumlah game yang ingin ditamatkan tahun ini atau tahun depan. Progresnya di Beranda terisi dari tanggal tamat tiap game.
+11. **Cadangan Koleksi**: Ekspor rak dan target tahunan ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
+12. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -44,6 +49,7 @@ gamevault/
 ├── library.html          # Pengelola Koleksi Saya (Pustaka)
 ├── add-game.html         # Halaman Pencarian & Penambahan Game dari RAWG
 ├── detail.html           # Halaman Metadata Lengkap & Ulasan Pribadi
+├── stats.html            # Statistik koleksi
 ├── profile.html          # Halaman Info Pengguna & Preferensi Tema
 ├── README.md             # Dokumentasi sistem
 ├── assets/
@@ -57,6 +63,7 @@ gamevault/
 │   │   ├── dashboard.css   # Beranda
 │   │   ├── library.css     # Rak saya dan Tambah game
 │   │   ├── detail.css      # Detail game
+│   │   ├── stats.css       # Statistik
 │   │   └── profile.css     # Profil dan pengaturan
 │   ├── images/
 │   └── js/
@@ -64,6 +71,10 @@ gamevault/
 │       ├── app.js          # Bootstrap bersama (tema, cek sesi, navigasi)
 │       ├── auth.js         # Registrasi, login, dan sesi
 │       ├── storage.js      # Akses LocalStorage dan data demo
+│       ├── playlog.js      # Tanggal mulai, tanggal tamat, dan jam main
+│       ├── stats.js        # Hitungan statistik
+│       ├── goal.js         # Target game tamat per tahun
+│       ├── backup.js       # Ekspor dan impor koleksi (JSON)
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
 │       ├── config.example.js # Contoh pengaturan kunci RAWG
 │       ├── theme.js        # Pengubah tema
@@ -80,6 +91,7 @@ gamevault/
 │       │   ├── library.js
 │       │   ├── addGame.js
 │       │   ├── detail.js
+│       │   ├── stats.js
 │       │   └── profile.js
 │       └── components/     # Komponen yang dipakai ulang
 │           ├── navbar.js
@@ -88,6 +100,8 @@ gamevault/
 │           ├── gameCard.js
 │           ├── gameForm.js
 │           ├── gameActions.js
+│           ├── gamePicker.js
+│           ├── goalCard.js
 │           └── coverPreview.js
 
 ```
@@ -144,6 +158,8 @@ npx http-server ./
 ## 🧪 Kredensial Demo
 
 Aplikasi ini secara otomatis akan mengisi (*seed*) data pengguna tiruan (*dummy*) dan empat game ke dalam `LocalStorage` saat pertama kali dimuat untuk memudahkan pengujian.
+
+Klik **Coba akun demo** di halaman Masuk, atau masuk manual dengan:
 
 * **Email**: `gamer@example.com`
 * **Password**: `password123`

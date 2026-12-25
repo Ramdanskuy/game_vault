@@ -76,6 +76,17 @@
                     <label for="theme-toggle">Mode gelap</label>
                     <input type="checkbox" role="switch" class="switch" id="theme-toggle">
                 </div>
+                <div class="setting setting-wrap">
+                    <div>
+                        <p class="field-label">Cadangan koleksi</p>
+                        <p class="muted">Simpan rak dan target tahunan ke file, lalu impor lagi di browser atau perangkat lain.</p>
+                    </div>
+                    <div class="setting-actions">
+                        <button type="button" class="btn" id="btn-export"><span data-icon="download"></span>Ekspor</button>
+                        <button type="button" class="btn" id="btn-import"><span data-icon="upload"></span>Impor</button>
+                        <input type="file" id="import-file" accept=".json,application/json" hidden>
+                    </div>
+                </div>
                 <div class="setting">
                     <div>
                         <p class="field-label">Keluar dari akun</p>
@@ -83,7 +94,7 @@
                     </div>
                     <button type="button" class="btn" id="btn-logout"><span data-icon="log-out"></span>Keluar</button>
                 </div>
-                <div class="setting">
+                <div class="setting setting-wrap">
                     <div>
                         <p class="field-label">Kosongkan rak</p>
                         <p class="muted" id="clear-info"></p>

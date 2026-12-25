@@ -46,6 +46,7 @@
 }
 
 .detail-main .field { margin-bottom: var(--s4); }
+.detail-main .play-fields { max-width: 620px; }
 .detail-main .segmented label { flex: 0 0 auto; }
 .detail-main .segmented span { padding-inline: 16px; }
 .detail-main .check { margin-bottom: 0; }
