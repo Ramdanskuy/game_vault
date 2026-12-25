@@ -3,6 +3,7 @@ import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
 import { icon } from '../icons.js';
 import { esc, formatDate } from '../ui.js';
+import { YearRecap } from '../components/yearRecap.js';
 import { formatHours } from '../playlog.js';
 import { finishedIn, finishedYears, mostPlayed, ratingSpread, summarize, topGenres } from '../stats.js';
 import { getGoals } from '../goal.js';
@@ -41,6 +42,14 @@ function start() {
     byId('year-field').hidden = years.length === 0;
     yearSelect.addEventListener('change', renderFinished);
     renderFinished();
+
+    byId('btn-recap').hidden = years.length === 0;
+    byId('btn-recap').addEventListener('click', () => YearRecap.open({
+        games,
+        year: yearSelect.value,
+        target: getGoals(currentUser.id)[yearSelect.value] || 0,
+        username: currentUser.username
+    }));
 
     byId('undated').hidden = summary.undated === 0;
     byId('undated').innerHTML = `${summary.undated} game tamat belum punya tanggal, jadi tidak masuk grafik.
