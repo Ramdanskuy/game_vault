@@ -52,15 +52,34 @@ export const Navbar = {
             </div>
         `;
 
-        const toggle = header.querySelector('#theme-toggle-btn');
-        const paintToggle = () => {
-            const dark = Theme.current() === 'dark';
-            toggle.innerHTML = icon(dark ? 'sun' : 'moon');
-            toggle.setAttribute('aria-label', dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
-            toggle.title = toggle.getAttribute('aria-label');
-        };
-        paintToggle();
-        toggle.addEventListener('click', () => Theme.toggleTheme(currentUser.id));
-        document.addEventListener('themechange', paintToggle);
+        setupThemeToggle(header, currentUser.id);
+    },
+
+    /** Pengunjung rak publik yang belum masuk */
+    renderGuest() {
+        const header = document.querySelector('header.topbar');
+        if (!header) return;
+        header.innerHTML = `
+            <a class="skip-link" href="#main">Lewati ke konten</a>
+            <a class="brand" href="login.html" aria-label="GameVault, ke halaman masuk">${BRAND}</a>
+            <div class="topbar-end">
+                <button type="button" class="icon-btn" id="theme-toggle-btn"></button>
+                <a class="btn btn-primary" href="register.html">Buat rakmu</a>
+            </div>
+        `;
+        setupThemeToggle(header, null);
     }
 };
+
+function setupThemeToggle(header, userId) {
+    const toggle = header.querySelector('#theme-toggle-btn');
+    const paintToggle = () => {
+        const dark = Theme.current() === 'dark';
+        toggle.innerHTML = icon(dark ? 'sun' : 'moon');
+        toggle.setAttribute('aria-label', dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+        toggle.title = toggle.getAttribute('aria-label');
+    };
+    paintToggle();
+    toggle.addEventListener('click', () => Theme.toggleTheme(userId));
+    document.addEventListener('themechange', paintToggle);
+}

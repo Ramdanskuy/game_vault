@@ -2,10 +2,11 @@ import { useDevice } from './browser.js';
 import { createFirebase } from './firebase.js';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeEmail, deleteOnline, isOnlineUser, loginOnline, logoutOnline, moveOnline, refreshEmail, registerOnline, syncStatus } from '../assets/js/account.js';
+import { changeEmail, deleteOnline, isOnlineUser, loginOnline, logoutOnline, moveOnline, refreshEmail, registerOnline, setShare, syncStatus } from '../assets/js/account.js';
 import { Auth } from '../assets/js/auth.js';
-import { getSession, isCloudReady, setConfig } from '../assets/js/cloud.js';
+import { getSession, isCloudReady, readPublicShelf, setConfig } from '../assets/js/cloud.js';
 import { getGoals, saveGoals } from '../assets/js/goal.js';
+import { fromPublic } from '../assets/js/share.js';
 import { DEMO_USER, Storage } from '../assets/js/storage.js';
 import { hasPending, merge, sync } from '../assets/js/sync.js';
 
@@ -249,6 +250,85 @@ test('ganti email butuh kata sandi yang benar dan internet', async () => {
     firebase.online = true;
     assert.equal(firebase.mails.length, 0);
     await on('hp'); // sesinya tetap berlaku
+});
+
+const myShare = () => Storage.getUsers().find(user => user.id === uid).share;
+const publicShelf = async (id) => { const data = await readPublicShelf(id); return data && fromPublic(data); };
+
+test('rak publik hanya berisi data yang memang dibagikan', async () => {
+    Storage.saveUsers(Storage.getUsers().map(user => (user.id === uid ? { ...user, bio: 'rahasia-bio' } : user)));
+    await setShare(uid, true);
+    const share = myShare();
+    localStorage.clear(); // pengunjung tanpa akun
+    const { username, avatarDataUrl, games } = await publicShelf(share);
+    assert.deepEqual([username, avatarDataUrl, games.map(item => item.title).sort()], ['budi', null, ['Game 1', 'Game 2']]);
+    assert.deepEqual(Object.keys(games[0]).sort(), ['coverImage', 'rating', 'status', 'title']);
+    const raw = JSON.stringify(firebase.docs.get(`projects/tes/databases/(default)/documents/shelves/${share}`).fields);
+    assert.doesNotMatch(raw, /budi@|rahasia-bio|seru|12\.5|2026-|goals/);
+});
+
+test('rak publik mengikuti perubahan dari semua perangkat', async () => {
+    await setShare(uid, true);
+    const share = myShare();
+    await on('laptop', () => edit(1, { rating: 4, status: 'Completed' }));
+    assert.equal(myShare(), share);
+    const shared = (await publicShelf(share)).games.find(item => item.title === 'Game 1');
+    assert.deepEqual([shared.rating, shared.status], [4, 'Completed']);
+    await on('hp', () => Storage.deleteGameFromCollection(game(2).id));
+    assert.equal((await publicShelf(share)).games.length, 1);
+});
+
+test('rak publik yang dimatikan langsung hilang, dan tautan berikutnya baru', async () => {
+    await setShare(uid, true);
+    const first = myShare();
+    await on('laptop');
+    await setShare(uid, false); // dimatikan dari perangkat lain
+    assert.equal(await publicShelf(first), null);
+    await on('hp');
+    assert.equal(myShare(), undefined);
+    assert.equal(hasPending(uid), false);
+    await setShare(uid, true);
+    assert.notEqual(myShare(), first);
+    assert.equal((await publicShelf(myShare())).games.length, 2);
+});
+
+test('rak publik yang gagal diubah kembali seperti semula', async () => {
+    firebase.online = false;
+    await assert.rejects(setShare(uid, true), { code: 'OFFLINE' });
+    assert.equal(myShare(), undefined);
+    firebase.online = true;
+    await setShare(uid, true);
+    const share = myShare();
+    firebase.online = false;
+    await assert.rejects(setShare(uid, false), { code: 'OFFLINE' });
+    assert.equal(myShare(), share);
+    firebase.online = true;
+    assert.notEqual(await publicShelf(share), null);
+});
+
+test('rak publik tetap ada setelah keluar, dan hilang bersama akunnya', async () => {
+    await setShare(uid, true);
+    const share = myShare();
+    await logoutOnline(uid);
+    assert.notEqual(await publicShelf(share), null);
+    await loginOnline(EMAIL, PASSWORD);
+    assert.equal(myShare(), share);
+    await deleteOnline(Auth.getCurrentUser(), PASSWORD);
+    assert.equal(await publicShelf(share), null);
+});
+
+test('rak publik besar dikirim utuh', async () => {
+    await setShare(uid, true);
+    await on('hp', () => Storage.saveCollections([...Storage.getCollections(),
+        ...Array.from({ length: 900 }, (_, i) => ({ id: `b${i}`, userId: uid, rawgId: 1000 + i, title: `B${i}` }))]));
+    assert.equal((await publicShelf(myShare())).games.length, 902);
+});
+
+test('isi rak publik yang tidak sah diganti nilai aman', () => {
+    const shelf = fromPublic({ username: ' <b>x</b> ', avatar: 'https://jahat.example/a.png', games: JSON.stringify([
+        { title: 'A', coverImage: 'https://jahat.example/lacak.png', status: 'Aneh', rating: 99 }, { title: '' }, null, 5]) });
+    assert.deepEqual(shelf, { username: '<b>x</b>', avatarDataUrl: null, games: [{ title: 'A', coverImage: '', status: 'Wishlist', rating: 0 }] });
+    assert.deepEqual(fromPublic({ games: 'rusak' }), { username: 'Tanpa nama', avatarDataUrl: null, games: [] });
 });
 
 const cloudGames = () => [...firebase.docs.keys()].filter(name => name.includes('/games/')).length;

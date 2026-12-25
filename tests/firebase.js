@@ -50,6 +50,16 @@ export function createFirebase() {
         return reply({ id_token: tokenOf(user), refresh_token: `${uid}/${generation}`, expires_in: '3600' });
     }
 
+    /** Sama dengan firestore.rules: data sendiri, atau rak publik milik sendiri */
+    function mayWrite(uid, { update, delete: removed }) {
+        const [type, id] = (removed || update.name).slice(PROJECT.length + 1).split('/');
+        if (type === 'users') return id === uid;
+        const old = docs.get(`${PROJECT}/shelves/${id}`);
+        if (!uid || (old && old.fields.owner.stringValue !== uid)) return false;
+        return Boolean(removed) || (update.fields.owner.stringValue === uid
+            && Object.keys(update.fields).every(key => ['owner', 'username', 'avatar', 'games'].includes(key)));
+    }
+
     function commit({ writes }) {
         for (const { update, currentDocument } of writes) {
             const old = docs.get(update?.name);
@@ -64,11 +74,12 @@ export function createFirebase() {
         return reply({ writeResults: writes.map(() => ({ updateTime })), commitTime: updateTime });
     }
 
-    function database(url, { headers, body }) {
+    function database(url, { headers = {}, body }) {
         const path = decodeURIComponent(url.pathname).replace('/v1/', '');
-        const names = path.endsWith(':commit') ? JSON.parse(body).writes.map(write => write.delete || write.update.name) : [path];
-        // Sama dengan firestore.rules: hanya data milik sendiri
-        if (!names.every(name => uidOf(headers.Authorization.replace('Bearer ', '')) === name.slice(PROJECT.length).split('/')[2])) return fail(403, 'PERMISSION_DENIED');
+        const uid = headers.Authorization && uidOf(headers.Authorization.replace('Bearer ', ''));
+        const isAllowed = path.endsWith(':commit') ? JSON.parse(body).writes.every(write => mayWrite(uid, write))
+            : /\/shelves\/[^/]+$/.test(path) || (uid && path.split('/')[6] === uid);
+        if (!isAllowed) return fail(403, 'PERMISSION_DENIED');
 
         if (path.endsWith(':commit')) return commit(JSON.parse(body));
         if (!path.endsWith('/games')) return docs.has(path) ? reply({ name: path, ...docs.get(path) }) : fail(404, 'NOT_FOUND');

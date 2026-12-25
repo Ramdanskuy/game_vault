@@ -71,6 +71,24 @@ export const GameCard = {
         return item;
     },
 
+    /** Game di rak publik orang lain: hanya untuk dilihat */
+    shared(game) {
+        const status = statusOf(game.status);
+        const item = document.createElement('li');
+        item.className = 'case';
+        item.innerHTML = `
+            <div class="case-front">
+                <span class="case-band" data-status="${status.value}">${icon(status.icon)}${status.label}</span>
+                ${art(game.title, game.coverImage)}
+            </div>
+            <div class="case-label">
+                <h3 title="${esc(game.title)}">${esc(game.title)}</h3>
+                <div class="case-row">${ratingText(game.rating)}</div>
+            </div>
+        `;
+        return item;
+    },
+
     /** Hasil RAWG yang bisa ditambahkan ke rak */
     result(game, { owned, onAdd }) {
         const genres = (game.genres || []).map(genre => genre.name).join(', ');

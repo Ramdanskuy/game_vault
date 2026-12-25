@@ -7,5 +7,18 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Rak publik: siapa pun yang tahu kodenya bisa membuka, tetapi daftarnya tidak bisa diminta.
+    // Hanya pemiliknya yang bisa membuat, mengubah, dan menghapus.
+    match /shelves/{id} {
+      function isOwner() {
+        return request.auth != null && (resource == null || resource.data.owner == request.auth.uid);
+      }
+      allow get: if true;
+      allow create, update: if isOwner()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'username', 'avatar', 'games']);
+      allow delete: if isOwner();
+    }
   }
 }

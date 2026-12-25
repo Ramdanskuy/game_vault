@@ -4,12 +4,13 @@
    disimpan juga salinan terakhir yang sudah sama dengan database ("dasar"). Dengan membandingkan dasar,
    isi lokal, dan isi database, ketahuan pihak mana yang berubah, termasuk game yang dihapus. */
 import { CloudError, readShelf, writeShelf } from './cloud.js';
+import { toPublic } from './share.js';
 import { Storage } from './storage.js';
 
 const BASE_KEY = 'gamevault_sync';
 const CHUNK = 400; // jumlah game per kiriman
 const RETRIES = 4;
-const PROFILE = ['username', 'bio', 'avatarDataUrl', 'joinDate'];
+const PROFILE = ['username', 'bio', 'avatarDataUrl', 'joinDate']; // ditambah "share" bila rak publik aktif
 const EMPTY = { version: null, profile: {}, goals: {}, games: {} };
 
 const stable = (object) => object && JSON.stringify(Object.entries(object).filter(([, value]) => value !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -40,7 +41,10 @@ export function saveBase(uid, base) {
     localStorage.setItem(BASE_KEY, JSON.stringify(base ? { ...others, [uid]: base } : others));
 }
 
-export const profileOf = (user) => Object.fromEntries(PROFILE.map(field => [field, user[field] ?? null]));
+export const profileOf = (user) => ({
+    ...Object.fromEntries(PROFILE.map(field => [field, user[field] ?? null])),
+    ...(user.share && { share: user.share })
+});
 
 const keyOf = (game) => String(game.rawgId ?? game.id);
 
@@ -56,7 +60,7 @@ function localShelf(uid) {
 function applyLocal(uid, local, merged) {
     let changed = false;
     if (!same(local.profile, merged.profile)) {
-        Storage.saveUsers(Storage.getUsers().map(user => (user.id === uid ? { ...user, ...merged.profile } : user)));
+        Storage.saveUsers(Storage.getUsers().map(user => (user.id === uid ? { ...user, share: undefined, ...merged.profile } : user)));
         changed = true;
     }
     if (!same(local.goals, merged.goals)) {
@@ -130,13 +134,17 @@ async function syncOnce(uid, signedIn) {
     }
 }
 
+/** Rak publik ikut dalam kiriman yang sama, jadi isinya tidak pernah berbeda dari rak pribadi */
 async function push(uid, base, { profile, goals, games }) {
     const pending = pendingGames(base.games, games);
     const saved = { version: base.version, profile, goals, games: { ...base.games } };
     if (base.version && !pending.length && same(base.profile, profile) && same(base.goals, goals)) return;
+    const oldShare = base.profile.share;
+    const removed = oldShare && oldShare !== profile.share ? { [oldShare]: null } : {};
     do {
         const chunk = Object.fromEntries(pending.splice(0, CHUNK));
-        saved.version = await writeShelf(uid, saved.version, { profile, goals, games: chunk });
+        const shares = profile.share && !pending.length ? { ...removed, [profile.share]: toPublic(profile, games) } : removed;
+        saved.version = await writeShelf(uid, saved.version, { profile, goals, games: chunk, shares });
         for (const [key, game] of Object.entries(chunk)) {
             if (game) saved.games[key] = game;
             else delete saved.games[key];
@@ -149,12 +157,14 @@ async function eraseOnce(uid) {
     for (let attempt = 1; ; attempt++) {
         const shelf = await readShelf(uid);
         const keys = Object.keys(shelf?.games || {});
+        const share = shelf?.profile.share;
+        const shares = share ? { [share]: null } : {};
         let version = shelf?.version ?? null;
         try {
             do {
                 const games = Object.fromEntries(keys.splice(0, CHUNK).map(key => [key, null]));
                 const user = keys.length ? { profile: shelf.profile, goals: shelf.goals } : { deleted: true };
-                version = await writeShelf(uid, version, { ...user, games });
+                version = await writeShelf(uid, version, { ...user, games, shares });
             } while (keys.length);
             return;
         } catch (error) {
