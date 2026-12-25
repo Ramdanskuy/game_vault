@@ -11,14 +11,15 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 * **HTML5** (Struktur semantik)
 * **CSS3** (Variabel, tata letak responsif, animasi halus)
 * **Vanilla JavaScript** (ES6 Modules, komunikasi API asinkron)
-* **LocalStorage** (Persistensi data)
+* **LocalStorage** (Persistensi data di perangkat)
+* **Firebase** Authentication dan Firestore lewat REST API (Akun online dan sinkronisasi, opsional)
 * **RAWG API** (Sumber metadata game)
 
 ---
 
 ## 🌟 Fitur Utama
 
-1. **Autentikasi Sederhana**: Mendaftar dan masuk. Akun dan sesi disimpan di `LocalStorage` browser tanpa enkripsi, jadi hanya untuk keperluan demo; jangan pakai kata sandi asli.
+1. **Akun Online**: Mendaftar, masuk, dan mengganti kata sandi lewat email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
 2. **Manajemen Pustaka (CRUD)**:
 * **Create**: Cari game apa saja di database RAWG dan tambahkan ke pustaka Anda.
 * **Read**: Jelajahi koleksi Anda lengkap dengan gambar sampul, status, dan rating.
@@ -57,6 +58,7 @@ gamevault/
 ├── sw.js                 # Service worker untuk mode offline
 ├── package.json          # Perintah tes; tidak ada pustaka yang dipasang
 ├── tests/                # Tes otomatis
+├── firestore.rules       # Aturan akses database: tiap pengguna hanya bisa membuka datanya sendiri
 ├── README.md             # Dokumentasi sistem
 ├── assets/
 │   ├── css/
@@ -75,7 +77,10 @@ gamevault/
 │   └── js/
 │       ├── theme-boot.js   # Memasang tema sebelum halaman tampil
 │       ├── app.js          # Bootstrap bersama (tema, cek sesi, navigasi)
-│       ├── auth.js         # Registrasi, login, dan sesi
+│       ├── auth.js         # Akun lokal, akun demo, dan sesi
+│       ├── account.js      # Akun online dan sinkronisasi otomatis
+│       ├── cloud.js        # Permintaan ke Firebase
+│       ├── sync.js         # Penggabungan rak lokal dengan database
 │       ├── storage.js      # Akses LocalStorage dan data demo
 │       ├── playlog.js      # Tanggal mulai, tanggal tamat, dan jam main
 │       ├── stats.js        # Hitungan statistik
@@ -83,7 +88,7 @@ gamevault/
 │       ├── backup.js       # Ekspor dan impor koleksi (JSON)
 │       ├── pwa.js          # Pemasangan aplikasi dan salinan sampul
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
-│       ├── config.example.js # Contoh pengaturan kunci RAWG
+│       ├── config.example.js # Contoh pengaturan kunci RAWG dan Firebase
 │       ├── theme.js        # Pengubah tema
 │       ├── router.js       # Pelindung halaman yang butuh login
 │       ├── validation.js   # Validasi formulir
@@ -130,6 +135,19 @@ Karena GameVault ditulis menggunakan teknologi standar sisi klien (*client-side*
 
 **Di Vercel**: tambahkan Environment Variable `RAWG_API_KEY` di *Settings > Environment Variables*, lalu deploy ulang. `vercel-build.sh` akan membuat `config.js` dari nilai itu.
 
+### Mengaktifkan Akun Online (opsional):
+
+Akun online memakai Firebase paket gratis (Spark), tanpa kartu pembayaran.
+
+1. Buat proyek di <https://console.firebase.google.com>.
+2. Buka **Authentication > Sign-in method**, lalu aktifkan **Email/Password**.
+3. Buka **Firestore Database**, buat database dalam *production mode*, lalu tempel isi `firestore.rules` di tab **Rules** dan klik **Publish**.
+4. Buka **Project settings**, tambahkan aplikasi web, lalu salin `apiKey` dan `projectId` ke `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID` di `config.js`. Di Vercel, isi dua Environment Variable dengan nama yang sama.
+
+Kunci Firebase memang bisa dilihat pengunjung; yang melindungi data adalah `firestore.rules`, jadi langkah 3 wajib.
+
+**Cara kerjanya**: halaman tetap membaca dan menulis `LocalStorage`, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung.
+
 ### Mode Offline:
 
 Salinan file aplikasi disimpan saat halaman pertama kali dibuka. Selama ada internet, file selalu diambil dari server, jadi perubahan kode langsung terlihat. Setiap file HTML, CSS, atau JavaScript baru perlu ditambahkan ke daftar `FILES` di `sw.js`; deploy di Vercel akan ditolak bila ada yang terlewat. Mode offline hanya jalan di HTTPS atau `localhost`.
@@ -169,11 +187,13 @@ npx http-server ./
 
 ## ✅ Tes Otomatis
 
-Hitungan statistik, target, cadangan, akun, dan daftar file offline dites dengan alat bawaan Node.js (versi 22 ke atas), tanpa memasang pustaka apa pun:
+Hitungan statistik, target, cadangan, akun, sinkronisasi, dan daftar file offline dites dengan alat bawaan Node.js (versi 22 ke atas), tanpa memasang pustaka apa pun:
 
 ```bash
 npm test
 ```
+
+Sinkronisasi dites memakai tiruan Firebase di `tests/firebase.js`, jadi tidak menyentuh database asli.
 
 GitHub Actions menjalankan tes yang sama dan mencoba build Vercel setiap ada push. Tampilan halaman belum ikut dites otomatis.
 

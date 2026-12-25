@@ -1,12 +1,20 @@
 #!/bin/sh
 # Dijalankan Vercel saat deploy: menyalin situs ke dist/, memberi versi pada sw.js, dan membuat config.js
-# dari Environment Variable RAWG_API_KEY, karena config.js tidak ikut Git.
+# dari Environment Variable RAWG_API_KEY, FIREBASE_API_KEY, dan FIREBASE_PROJECT_ID, karena config.js tidak ikut Git.
 set -eu
 
 case "${RAWG_API_KEY:-}" in
     '') echo "RAWG_API_KEY belum diisi di Vercel (Settings > Environment Variables)." >&2; exit 1 ;;
     *[!A-Za-z0-9]*) echo "RAWG_API_KEY hanya boleh berisi huruf dan angka, tanpa spasi atau tanda kutip." >&2; exit 1 ;;
 esac
+
+# Akun online boleh tidak diatur; aplikasi lalu memakai akun lokal
+case "${FIREBASE_API_KEY:-}${FIREBASE_PROJECT_ID:-}" in
+    *[!A-Za-z0-9_-]*) echo "FIREBASE_API_KEY dan FIREBASE_PROJECT_ID tidak boleh berisi spasi atau tanda kutip." >&2; exit 1 ;;
+esac
+if [ "${FIREBASE_API_KEY:+ada}" != "${FIREBASE_PROJECT_ID:+ada}" ]; then
+    echo "FIREBASE_API_KEY dan FIREBASE_PROJECT_ID harus diisi keduanya." >&2; exit 1
+fi
 
 # File yang tidak terdaftar di sw.js tidak akan terbuka saat offline
 for file in *.html assets/css/*.css assets/js/*.js assets/js/*/*.js; do
@@ -18,4 +26,8 @@ rm -rf dist
 mkdir dist
 cp -R ./*.html manifest.json assets dist/
 sed "s/VERSION = 'dev'/VERSION = '$(date +%s)'/" sw.js > dist/sw.js
-printf "export const RAWG_API_KEY = '%s';\n" "$RAWG_API_KEY" > dist/assets/js/config.js
+{
+    printf "export const RAWG_API_KEY = '%s';\n" "$RAWG_API_KEY"
+    printf "export const FIREBASE_API_KEY = '%s';\n" "${FIREBASE_API_KEY:-}"
+    printf "export const FIREBASE_PROJECT_ID = '%s';\n" "${FIREBASE_PROJECT_ID:-}"
+} > dist/assets/js/config.js

@@ -1,6 +1,8 @@
 /* assets/js/modules/profile.js */
 import { Auth } from '../auth.js';
-import { Storage } from '../storage.js';
+import { isOnlineUser, logoutOnline, moveOnline, syncNow, syncStatus } from '../account.js';
+import { isCloudReady, sendPasswordReset } from '../cloud.js';
+import { DEMO_USER, Storage } from '../storage.js';
 import { Theme } from '../theme.js';
 import { Validation } from '../validation.js';
 import { createBackup, newGamesOnly, readBackup } from '../backup.js';
@@ -10,7 +12,7 @@ import { install, isAppleMobile, isInstalled, onInstallable } from '../pwa.js';
 import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
 import { Toast } from '../components/toast.js';
-import { clearFieldErrors, formatDate, setFieldError } from '../ui.js';
+import { clearFieldErrors, esc, formatDate, setFieldError, setupForm } from '../ui.js';
 
 const AVATAR_SIZE = 256;
 
@@ -29,6 +31,8 @@ function start() {
     const importInput = byId('import-file');
     const themeToggle = byId('theme-toggle');
 
+    const online = isOnlineUser(currentUser.id);
+
     const getUser = () => Storage.getUsers().find(user => user.id === currentUser.id) || currentUser;
 
     renderProfile();
@@ -46,7 +50,7 @@ function start() {
         byId('profile-counts').textContent =
             `${games.length} game di rak, ${count(game => game.status === 'Completed')} tamat, ${count(game => game.favorite)} favorit`;
         byId('clear-info').textContent = games.length
-            ? `${games.length} game beserta rating dan catatannya akan dihapus permanen.`
+            ? `${games.length} game beserta rating dan catatannya akan dihapus permanen${online ? ' dari semua perangkat' : ''}.`
             : 'Rak sudah kosong.';
         byId('btn-clear').disabled = games.length === 0;
         byId('btn-export').disabled = games.length === 0;
@@ -150,7 +154,8 @@ function start() {
         if (await install()) Toast.success('GameVault dipasang di perangkat ini.');
     });
     if (isAppleMobile() && !isInstalled()) {
-        byId('install-info').textContent = 'Di Safari, buka menu Bagikan lalu pilih Tambah ke Layar Utama. Akun dan rak di aplikasi terpisah dari Safari, jadi ekspor koleksi dulu dan impor lagi di sana.';
+        byId('install-info').textContent = 'Di Safari, buka menu Bagikan lalu pilih Tambah ke Layar Utama. '
+            + (online ? 'Setelah itu masuk lagi di aplikasinya.' : 'Akun dan rak di aplikasi terpisah dari Safari, jadi ekspor koleksi dulu dan impor lagi di sana.');
         byId('btn-install').hidden = true;
         byId('install-row').hidden = false;
     }
@@ -222,8 +227,74 @@ function start() {
         });
     });
 
-    byId('btn-logout').addEventListener('click', () => {
-        Auth.logout();
+    if (online) setupOnline();
+    else if (currentUser.id !== DEMO_USER.id) isCloudReady().then(ready => { byId('move-row').hidden = !ready; });
+
+    function setupOnline() {
+        for (const id of ['sync-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
+        byId('password-field').hidden = true;
+        email.disabled = true;
+        byId('logout-info').textContent = 'Rak tetap tersimpan online. Salinan di browser ini dihapus.';
+
+        const paintSync = () => {
+            const { state, message } = syncStatus();
+            byId('sync-info').textContent = { ok: 'Semua perubahan sudah tersimpan online.', busy: 'Menyamakan rak...', error: message }[state];
+            byId('btn-sync').disabled = state === 'busy';
+        };
+        paintSync();
+        document.addEventListener('syncchange', paintSync);
+        byId('btn-sync').addEventListener('click', () => syncNow(currentUser.id));
+
+        byId('btn-reset').addEventListener('click', async (e) => {
+            e.target.disabled = true;
+            try {
+                await sendPasswordReset(currentUser.email);
+                Toast.success(`Tautan dikirim ke ${currentUser.email}. Periksa juga folder spam.`, 8000);
+            } catch (error) {
+                Toast.error(error.message);
+            }
+            e.target.disabled = false;
+        });
+    }
+
+    byId('btn-move').addEventListener('click', () => {
+        const user = getUser();
+        const dialog = Modal.open({
+            title: 'Pindahkan ke akun online?',
+            body: `<form id="move-form" novalidate>
+                <div class="dialog-body">
+                    <p>Akun online dibuat dengan email ${esc(user.email)}. Pakai email yang benar-benar milikmu, karena tautan lupa kata sandi dikirim ke sana.</p>
+                    <div class="field move-field">
+                        <label for="move-password">Kata sandi untuk akun online <span class="field-hint">(minimal 6 karakter)</span></label>
+                        <input type="password" id="move-password" autocomplete="new-password" aria-describedby="move-error">
+                        <p class="field-error" id="move-error"></p>
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button type="button" class="btn" data-close>Batal</button>
+                    <button type="submit" class="btn btn-primary">Pindahkan</button>
+                </div>
+            </form>`
+        });
+        const input = dialog.querySelector('input');
+        input.focus();
+        setupForm(dialog.querySelector('form'), () => [[input, Validation.validatePassword(input.value)]], async () => {
+            try {
+                await moveOnline(user, input.value);
+                window.location.reload();
+            } catch (error) {
+                console.error(error);
+                setFieldError(input, error.code === 'INVALID_LOGIN_CREDENTIALS'
+                    ? 'Email ini sudah punya akun online dengan kata sandi lain. Isi kata sandi akun itu.' : error.message);
+                input.focus();
+            }
+        });
+    });
+
+    byId('btn-logout').addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        if (online) await logoutOnline(currentUser.id);
+        else Auth.logout();
         window.location.href = 'login.html';
     });
 
@@ -231,7 +302,7 @@ function start() {
         const total = Storage.getUserCollection(currentUser.id).length;
         Modal.confirm({
             title: 'Kosongkan rak?',
-            message: `Semua ${total} game beserta rating dan catatannya akan dihapus. Tindakan ini tidak bisa dibatalkan.`,
+            message: `Semua ${total} game beserta rating dan catatannya akan dihapus${online ? ' dari semua perangkat' : ''}. Tindakan ini tidak bisa dibatalkan.`,
             confirmText: 'Hapus semua game',
             isDanger: true,
             onConfirm: () => {

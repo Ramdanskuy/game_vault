@@ -50,7 +50,8 @@
                 </div>
                 <div class="field">
                     <label for="edit-email">Email</label>
-                    <input type="email" id="edit-email" autocomplete="email" aria-describedby="edit-email-error">
+                    <input type="email" id="edit-email" autocomplete="email" aria-describedby="edit-email-error edit-email-hint">
+                    <p class="muted" id="edit-email-hint" hidden>Email akun online tidak bisa diganti.</p>
                     <p class="field-error" id="edit-email-error"></p>
                 </div>
                 <div class="field">
@@ -58,7 +59,7 @@
                     <textarea id="edit-bio" rows="3" placeholder="Ceritakan selera game kamu"></textarea>
                     <p class="field-error"></p>
                 </div>
-                <div class="field">
+                <div class="field" id="password-field">
                     <label for="edit-password">Kata sandi baru <span class="field-hint">(kosongkan bila tidak diganti)</span></label>
                     <input type="password" id="edit-password" autocomplete="new-password" aria-describedby="edit-password-error">
                     <p class="field-error" id="edit-password-error"></p>
@@ -75,6 +76,29 @@
         <section class="profile-section" aria-labelledby="pref-heading">
             <h2 id="pref-heading">Pengaturan</h2>
             <div>
+                <!-- Akun lokal: tawaran pindah ke akun online -->
+                <div class="setting setting-wrap" id="move-row" hidden>
+                    <div>
+                        <p class="field-label">Simpan rak online</p>
+                        <p class="muted">Akun ini hanya ada di browser ini. Pindahkan supaya raknya bisa dibuka dari perangkat lain.</p>
+                    </div>
+                    <button type="button" class="btn" id="btn-move"><span data-icon="upload"></span>Pindahkan</button>
+                </div>
+                <!-- Akun online -->
+                <div class="setting setting-wrap" id="sync-row" hidden>
+                    <div>
+                        <p class="field-label">Rak online</p>
+                        <p class="muted" id="sync-info" role="status"></p>
+                    </div>
+                    <button type="button" class="btn" id="btn-sync">Samakan sekarang</button>
+                </div>
+                <div class="setting setting-wrap" id="reset-row" hidden>
+                    <div>
+                        <p class="field-label">Kata sandi</p>
+                        <p class="muted">Tautan untuk menggantinya dikirim ke email akun ini.</p>
+                    </div>
+                    <button type="button" class="btn" id="btn-reset">Kirim tautan</button>
+                </div>
                 <div class="setting">
                     <label for="theme-toggle">Mode gelap</label>
                     <input type="checkbox" role="switch" class="switch" id="theme-toggle">
@@ -100,7 +124,7 @@
                 <div class="setting">
                     <div>
                         <p class="field-label">Keluar dari akun</p>
-                        <p class="muted">Koleksi tetap tersimpan di browser ini.</p>
+                        <p class="muted" id="logout-info">Koleksi tetap tersimpan di browser ini.</p>
                     </div>
                     <button type="button" class="btn" id="btn-logout"><span data-icon="log-out"></span>Keluar</button>
                 </div>

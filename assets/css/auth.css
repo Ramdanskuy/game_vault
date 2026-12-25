@@ -91,6 +91,7 @@
 .auth-lead { margin: var(--s3) 0 var(--s6); }
 .auth-submit { width: 100%; min-height: 48px; }
 .auth-alt { margin-top: var(--s5); }
+.auth-forgot { margin-top: var(--s2); padding: 0; border: 0; background: none; font-size: 0.9375rem; }
 
 .auth-demo { margin-top: var(--s3); }
 .auth-demo p { margin-top: var(--s2); font-size: 0.875rem; }

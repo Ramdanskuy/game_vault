@@ -45,6 +45,15 @@
     border-color: transparent;
 }
 
+.field input:disabled {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: not-allowed;
+}
+
+.field input + .muted { margin-top: 6px; }
+
 ::placeholder {
     color: var(--ink-2);
     opacity: 1;

@@ -1,0 +1,129 @@
+/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, keluar, dan sinkronisasi otomatis */
+import { Auth } from './auth.js';
+import { newGamesOnly } from './backup.js';
+import { clearSession, CloudError, getSession, signIn, signUp } from './cloud.js';
+import { Storage, watchStorage } from './storage.js';
+import { hasPending, profileOf, saveBase, sync } from './sync.js';
+import { Toast } from './components/toast.js';
+
+const SYNC_DELAY = 500;
+
+export const isOnlineUser = (userId) => getSession()?.uid === userId;
+
+const newUser = (id, email, username) => ({
+    id, username, email: email.trim().toLowerCase(), bio: '', avatarDataUrl: null, joinDate: new Date().toISOString()
+});
+
+function forget(uid) {
+    Storage.saveUsers(Storage.getUsers().filter(user => user.id !== uid));
+    Storage.saveCollections(Storage.getCollections().filter(game => game.userId !== uid));
+    Storage.deleteSettings(uid);
+    saveBase(uid, null);
+}
+
+/** Akun sudah jadi walau kiriman pertama gagal; sisanya dikirim dari halaman berikutnya */
+const firstSync = (uid) => sync(uid).catch(console.error);
+
+export async function registerOnline(username, email, password) {
+    const uid = await signUp(email, password);
+    const user = newUser(uid, email, username.trim());
+    Storage.addUser(user);
+    Auth.startSession(user);
+    await firstSync(uid);
+}
+
+export async function loginOnline(email, password) {
+    const uid = await signIn(email, password);
+    const known = Storage.getUsers().some(user => user.id === uid);
+    if (!known) {
+        // Isi sementara dicatat sebagai dasar, supaya profil dari database yang dipakai
+        const user = newUser(uid, email, email.trim().split('@')[0]);
+        Storage.addUser(user);
+        saveBase(uid, { version: null, profile: profileOf(user), goals: {}, games: {} });
+    }
+    try {
+        await sync(uid);
+    } catch (error) {
+        if (!known) {
+            forget(uid);
+            clearSession();
+            throw error instanceof CloudError ? error : new Error('Penyimpanan browser penuh atau diblokir.', { cause: error });
+        }
+        console.error(error); // rak yang tersimpan di sini masih bisa dipakai
+    }
+    Auth.startSession(Storage.getUsers().find(user => user.id === uid));
+}
+
+/** Pindahkan akun lokal beserta raknya. Bila emailnya sudah punya akun online, raknya digabung. */
+export async function moveOnline(user, password) {
+    let uid;
+    try {
+        uid = await signUp(user.email, password);
+    } catch (error) {
+        if (error.code !== 'EMAIL_EXISTS') throw error;
+        uid = await signIn(user.email, password);
+    }
+    const { password: localPassword, ...profile } = user;
+    const moved = newGamesOnly(Storage.getUserCollection(user.id), Storage.getUserCollection(uid)).map(game => ({ ...game, userId: uid }));
+    Storage.saveCollections([...Storage.getCollections().filter(game => game.userId !== user.id), ...moved]);
+    Storage.saveSettings(uid, Storage.getSettings(user.id));
+    Storage.deleteSettings(user.id);
+    Storage.saveUsers([...Storage.getUsers().filter(item => ![user.id, uid].includes(item.id)), { ...profile, id: uid }]);
+    Auth.startSession({ ...profile, id: uid });
+    await firstSync(uid);
+}
+
+/** Salinan di browser ini dihapus, kecuali masih ada perubahan yang belum sampai ke database */
+export async function logoutOnline(uid) {
+    await sync(uid).catch(console.error);
+    if (!hasPending(uid)) forget(uid);
+    clearSession();
+    Auth.logout();
+}
+
+/* --- Sinkronisasi otomatis --- */
+
+let status = { state: 'busy', message: '' };
+export const syncStatus = () => status;
+
+function setStatus(state, message = '') {
+    status = { state, message };
+    document.dispatchEvent(new CustomEvent('syncchange'));
+}
+
+/** Mengembalikan true bila berhasil */
+export async function syncNow(uid) {
+    setStatus('busy');
+    try {
+        const changed = await sync(uid);
+        setStatus('ok');
+        if (changed) showChanges();
+        return true;
+    } catch (error) {
+        console.error(error);
+        if (error.code === 'OFFLINE') setStatus('error', 'Tidak ada sambungan. Perubahan dikirim setelah tersambung lagi.');
+        else setStatus('error', error instanceof CloudError ? error.message : 'Penyimpanan browser penuh. Rak belum bisa disamakan.');
+        return false;
+    }
+}
+
+/** Halaman dimuat ulang untuk menampilkan isi baru, kecuali pengguna sedang mengisi sesuatu */
+function showChanges() {
+    if (document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select')) {
+        Toast.info('Rak berubah di perangkat lain. Muat ulang halaman untuk melihatnya.', 8000);
+    } else {
+        window.location.reload();
+    }
+}
+
+export function startSync(uid) {
+    let timer;
+    const later = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => syncNow(uid), SYNC_DELAY);
+    };
+    watchStorage(later);
+    window.addEventListener('online', later);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
+    syncNow(uid);
+}

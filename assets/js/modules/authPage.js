@@ -2,7 +2,7 @@
 import { Api } from '../api.js';
 import { icon } from '../icons.js';
 import { BRAND } from '../components/navbar.js';
-import { clearFieldErrors, esc, setFieldError, thumb } from '../ui.js';
+import { esc, thumb } from '../ui.js';
 
 const SPINES = 12;
 
@@ -34,18 +34,6 @@ function setupReveal() {
             button.innerHTML = icon(show ? 'eye-off' : 'eye');
             button.setAttribute('aria-pressed', String(show));
         });
-    });
-}
-
-/** validate() mengembalikan daftar [input, pesanError]; onValid dipanggil bila semuanya lolos */
-export function setupAuthForm(form, validate, onValid) {
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        clearFieldErrors(form);
-        const invalid = validate().filter(([, message]) => message);
-        invalid.forEach(([input, message]) => setFieldError(input, message));
-        if (invalid.length) invalid[0][0].focus();
-        else onValid();
     });
 }
 
