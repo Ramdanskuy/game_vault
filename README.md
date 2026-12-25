@@ -65,6 +65,7 @@ gamevault/
 │       ├── auth.js         # Registrasi, login, dan sesi
 │       ├── storage.js      # Akses LocalStorage dan data demo
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
+│       ├── config.example.js # Contoh pengaturan kunci RAWG
 │       ├── theme.js        # Pengubah tema
 │       ├── router.js       # Pelindung halaman yang butuh login
 │       ├── validation.js   # Validasi formulir
@@ -96,6 +97,14 @@ gamevault/
 ## 🛠️ Cara Memulai & Pengaturan
 
 Karena GameVault ditulis menggunakan teknologi standar sisi klien (*client-side*) murni dan **ES6 Modules**, Anda memerlukan server web lokal dasar untuk menjalankannya. Membuka halaman secara langsung melalui skema `file:///` dapat menyebabkan browser memblokir pemuatan modul karena kebijakan CORS.
+
+### Mengisi Kunci RAWG API:
+
+1. Buat kunci gratis di <https://rawg.io/apidocs>.
+2. Salin `assets/js/config.example.js` menjadi `assets/js/config.js`.
+3. Isi `RAWG_API_KEY` dengan kunci Anda.
+
+`config.js` tidak ikut Git. Tanpa kunci, koleksi yang tersimpan tetap bisa dibuka, tetapi pencarian dan info game dari RAWG tidak tampil. Bila aplikasi di-*hosting*, kunci tetap bisa dilihat pengunjung lewat browser.
 
 ### Menjalankan dengan Server Lokal:
 
