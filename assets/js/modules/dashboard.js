@@ -5,6 +5,7 @@ import { STATUSES } from '../status.js';
 import { icon } from '../icons.js';
 import { art, esc, formatDate, listOf } from '../ui.js';
 import { GameCard, ratingText } from '../components/gameCard.js';
+import { GamePicker } from '../components/gamePicker.js';
 import { createGameActions } from '../components/gameActions.js';
 import { datesForStatus, formatHours } from '../playlog.js';
 import { Toast } from '../components/toast.js';
@@ -16,20 +17,25 @@ function start() {
     const resumeEl = document.getElementById('resume');
     const baysEl = document.getElementById('bays');
     const recentEl = document.getElementById('recent-games');
+    const pickBtn = document.getElementById('btn-pick');
     const actions = createGameActions(render);
+    const wishlist = () => Storage.getUserCollection(currentUser.id).filter(game => game.status === 'Wishlist');
 
     render();
 
     resumeEl.addEventListener('click', (e) => {
         const button = e.target.closest('[data-set-status]');
-        if (!button) return;
-        const { id, setStatus: status } = button.dataset;
+        if (button) setStatus(button.dataset.id, button.dataset.setStatus);
+    });
+    pickBtn.addEventListener('click', () => GamePicker.open(wishlist(), game => setStatus(game.id, 'Playing')));
+
+    function setStatus(id, status) {
         const before = Storage.getUserCollection(currentUser.id).find(item => item.id === id);
         const game = Storage.updateGameInCollection(id, { status, ...datesForStatus(before, status) });
         Toast.success(game.status === 'Completed' ? `${game.title} tamat. Selamat!` : `${game.title} mulai dimainkan.`);
         render();
         document.getElementById('resume-heading').scrollIntoView({ block: 'center' });
-    });
+    }
 
     function render() {
         const games = Storage.getUserCollection(currentUser.id)
@@ -38,13 +44,16 @@ function start() {
         document.getElementById('bays-section').hidden = games.length === 0;
         document.getElementById('recent-section').hidden = games.length === 0;
 
+        pickBtn.hidden = wishlist().length === 0;
         renderResume(games);
         renderBays(games);
         recentEl.replaceChildren(...games.slice(0, 6).map(game => GameCard.render(game, actions)));
     }
 
     function renderResume(games) {
-        const [current, ...others] = games.filter(game => game.status === 'Playing');
+        // Yang paling baru dimulai tampil paling besar
+        const [current, ...others] = games.filter(game => game.status === 'Playing')
+            .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
         document.getElementById('resume-heading').textContent =
             games.length ? 'Lanjutkan bermain' : `Selamat datang, ${currentUser.username}`;
 

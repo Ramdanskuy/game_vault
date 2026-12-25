@@ -31,9 +31,10 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 5. **Penggantian Tema**: Mendukung Mode Gelap (bawaan) dan Mode Terang yang estetik dengan preferensi pengguna yang tersimpan.
 6. **Notifikasi Toast**: Pop-up konfirmasi interaktif untuk setiap aksi pengguna.
 7. **Catatan Main**: Simpan tanggal mulai, tanggal tamat, dan jam main tiap game. Tanggal terisi otomatis saat status diganti dan bisa dikoreksi.
-8. **Statistik**: Lihat game tamat per bulan, total jam main, genre yang dimainkan, dan sebaran rating.
-9. **Cadangan Koleksi**: Ekspor rak ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
-10. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+8. **Pilihkan Game**: Ambil satu game acak dari Wishlist, bisa disaring per genre, lalu langsung mulai main.
+9. **Statistik**: Lihat game tamat per bulan, total jam main, genre yang dimainkan, dan sebaran rating.
+10. **Cadangan Koleksi**: Ekspor rak ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
+11. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -97,6 +98,7 @@ gamevault/
 │           ├── gameCard.js
 │           ├── gameForm.js
 │           ├── gameActions.js
+│           ├── gamePicker.js
 │           └── coverPreview.js
 
 ```

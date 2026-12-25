@@ -100,6 +100,20 @@
 
 .mini .art { flex: none; width: 104px; height: 64px; }
 
+/* ─── Pilihkan game ────────────────────────────────────────── */
+.pick-art { aspect-ratio: 16 / 9; margin-bottom: var(--s4); border-radius: var(--radius); overflow: hidden; }
+.pick h3 { font-size: 1.75rem; font-weight: 800; font-stretch: 78%; }
+.pick h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pick .muted { margin-top: var(--s1); }
+.pick-note {
+    margin-top: var(--s3);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
 /* ─── Rak per status ───────────────────────────────────────── */
 .bays {
     display: flex;
