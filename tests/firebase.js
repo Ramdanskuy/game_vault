@@ -6,6 +6,7 @@ export function createFirebase() {
     const users = new Map(); // email → { uid, password, generation }
     const docs = new Map(); // nama dokumen → { fields, updateTime }
     let clock = 0;
+    let created = 0;
 
     const reply = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
     const fail = (status, code) => reply({ error: { message: code, status: code } }, status);
@@ -16,12 +17,16 @@ export function createFirebase() {
         return reply({ localId: user.uid, email, idToken: tokenOf(user.uid), refreshToken: `${user.uid}/${user.generation}`, expiresIn: '3600' });
     }
 
-    function account(action, { email, password }) {
+    function account(action, { email, password, idToken }) {
+        if (action === 'delete') {
+            for (const [key, { uid }] of users) if (idToken === tokenOf(uid)) users.delete(key);
+            return reply({});
+        }
         const user = users.get(email);
         if (action === 'signUp') {
             if (user) return fail(400, 'EMAIL_EXISTS');
             if (password.length < 6) return fail(400, 'WEAK_PASSWORD : Password should be at least 6 characters');
-            users.set(email, { uid: `uid${users.size + 1}`, password, generation: 1 });
+            users.set(email, { uid: `uid${++created}`, password, generation: 1 });
             return login(email, users.get(email));
         }
         if (action === 'sendOobCode') return reply({ email });
@@ -31,7 +36,8 @@ export function createFirebase() {
     function refresh(body) {
         const [uid, generation] = body.get('refresh_token').split('/');
         const user = [...users.values()].find(item => item.uid === uid);
-        if (user?.generation !== Number(generation)) return fail(400, 'TOKEN_EXPIRED');
+        if (!user) return fail(400, 'USER_NOT_FOUND');
+        if (user.generation !== Number(generation)) return fail(400, 'TOKEN_EXPIRED');
         return reply({ id_token: tokenOf(uid), refresh_token: `${uid}/${generation}`, expires_in: '3600' });
     }
 

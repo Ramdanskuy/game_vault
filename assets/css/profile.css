@@ -57,7 +57,7 @@
 .setting .btn { flex: none; }
 .setting-actions { display: flex; flex: none; gap: var(--s2); }
 
-.move-field { margin: var(--s4) 0 0; }
+.dialog-password { margin: var(--s4) 0 0; }
 
 .switch {
     appearance: none;

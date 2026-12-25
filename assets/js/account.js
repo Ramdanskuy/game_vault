@@ -1,9 +1,9 @@
-/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, keluar, dan sinkronisasi otomatis */
+/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, keluar, hapus, dan sinkronisasi otomatis */
 import { Auth } from './auth.js';
 import { newGamesOnly } from './backup.js';
-import { clearSession, CloudError, getSession, signIn, signUp } from './cloud.js';
+import { clearSession, CloudError, deleteUser, getSession, signIn, signUp } from './cloud.js';
 import { Storage, watchStorage } from './storage.js';
-import { hasPending, profileOf, saveBase, sync } from './sync.js';
+import { erase, hasPending, profileOf, saveBase, sync } from './sync.js';
 import { Toast } from './components/toast.js';
 
 const SYNC_DELAY = 500;
@@ -14,15 +14,16 @@ const newUser = (id, email, username) => ({
     id, username, email: email.trim().toLowerCase(), bio: '', avatarDataUrl: null, joinDate: new Date().toISOString()
 });
 
-function forget(uid) {
-    Storage.saveUsers(Storage.getUsers().filter(user => user.id !== uid));
-    Storage.saveCollections(Storage.getCollections().filter(game => game.userId !== uid));
-    Storage.deleteSettings(uid);
-    saveBase(uid, null);
+/** Hapus akun beserta raknya dari browser ini */
+export function forget(userId) {
+    Storage.saveUsers(Storage.getUsers().filter(user => user.id !== userId));
+    Storage.saveCollections(Storage.getCollections().filter(game => game.userId !== userId));
+    Storage.deleteSettings(userId);
+    saveBase(userId, null);
 }
 
 /** Akun sudah jadi walau kiriman pertama gagal; sisanya dikirim dari halaman berikutnya */
-const firstSync = (uid) => sync(uid).catch(console.error);
+const firstSync = (uid) => sync(uid, true).catch(console.error);
 
 export async function registerOnline(username, email, password) {
     const uid = await signUp(email, password);
@@ -42,7 +43,7 @@ export async function loginOnline(email, password) {
         saveBase(uid, { version: null, profile: profileOf(user), goals: {}, games: {} });
     }
     try {
-        await sync(uid);
+        await sync(uid, true);
     } catch (error) {
         if (!known) {
             forget(uid);
@@ -75,8 +76,22 @@ export async function moveOnline(user, password) {
 
 /** Salinan di browser ini dihapus, kecuali masih ada perubahan yang belum sampai ke database */
 export async function logoutOnline(uid) {
-    await sync(uid).catch(console.error);
-    if (!hasPending(uid)) forget(uid);
+    const error = await sync(uid).then(() => null, reason => reason);
+    if (error) console.error(error);
+    if (error?.code === 'ACCOUNT_DELETED' || !hasPending(uid)) forget(uid);
+    clearSession();
+    Auth.logout();
+}
+
+/**
+ * Hapus akun online untuk selamanya. Datanya dulu, baru akunnya, karena tanpa akun data tidak bisa
+ * dibuka lagi. Perangkat lain keluar sendiri pada sinkronisasi berikutnya.
+ */
+export async function deleteOnline(user, password) {
+    const uid = await signIn(user.email, password);
+    await erase(uid);
+    await deleteUser();
+    forget(uid);
     clearSession();
     Auth.logout();
 }
@@ -101,6 +116,13 @@ export async function syncNow(uid) {
         return true;
     } catch (error) {
         console.error(error);
+        if (error.code === 'ACCOUNT_DELETED') {
+            forget(uid);
+            clearSession();
+            Auth.logout();
+            window.location.href = 'login.html';
+            return false;
+        }
         if (error.code === 'OFFLINE') setStatus('error', 'Tidak ada sambungan. Perubahan dikirim setelah tersambung lagi.');
         else setStatus('error', error instanceof CloudError ? error.message : 'Penyimpanan browser penuh. Rak belum bisa disamakan.');
         return false;

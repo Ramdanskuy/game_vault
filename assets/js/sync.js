@@ -3,7 +3,7 @@
    Halaman selalu membaca dan menulis LocalStorage, jadi tetap cepat dan jalan tanpa internet. Di sini
    disimpan juga salinan terakhir yang sudah sama dengan database ("dasar"). Dengan membandingkan dasar,
    isi lokal, dan isi database, ketahuan pihak mana yang berubah, termasuk game yang dihapus. */
-import { readShelf, writeShelf } from './cloud.js';
+import { CloudError, readShelf, writeShelf } from './cloud.js';
 import { Storage } from './storage.js';
 
 const BASE_KEY = 'gamevault_sync';
@@ -90,15 +90,21 @@ export function hasPending(uid) {
         || pendingGames(base.games, local.games).length > 0;
 }
 
-/** Satu putaran sinkronisasi. Mengembalikan true bila rak lokal berubah karena perangkat lain. */
-async function syncOnce(uid) {
+/**
+ * Satu putaran sinkronisasi. Mengembalikan true bila rak lokal berubah karena perangkat lain.
+ * signedIn = pengguna baru saja memasukkan kata sandi, jadi akunnya pasti masih ada. Penanda "deleted"
+ * waktu itu berarti penghapusan akun dulu terputus sebelum selesai, dan raknya dimulai lagi dari kosong.
+ */
+async function syncOnce(uid, signedIn) {
     let changed = false;
     for (let attempt = 1; ; attempt++) {
         let base = getBase(uid);
         const remote = await readShelf(uid, base.version);
+        if (remote?.deleted && !signedIn) throw new CloudError('ACCOUNT_DELETED');
         // Belum ada apa-apa di database: semua isi lokal dianggap baru
-        if (!remote) base = EMPTY;
-        const target = remote ? { ...remote, games: remote.games || base.games } : EMPTY;
+        const empty = !remote || remote.deleted;
+        if (empty) base = EMPTY;
+        const target = empty ? { ...EMPTY, version: remote?.version ?? null } : { ...remote, games: remote.games || base.games };
 
         // Mulai dari sini sampai kiriman pertama tidak ada jeda, jadi perubahan pengguna tidak terselip
         const local = localShelf(uid);
@@ -112,7 +118,7 @@ async function syncOnce(uid) {
             if (game) merged.games[key] = game;
         }
         changed = applyLocal(uid, local, merged) || changed;
-        if (remote) saveBase(uid, target);
+        if (!empty) saveBase(uid, target);
 
         try {
             await push(uid, target, merged);
@@ -139,7 +145,28 @@ async function push(uid, base, { profile, goals, games }) {
     } while (pending.length);
 }
 
+async function eraseOnce(uid) {
+    for (let attempt = 1; ; attempt++) {
+        const shelf = await readShelf(uid);
+        const keys = Object.keys(shelf?.games || {});
+        let version = shelf?.version ?? null;
+        try {
+            do {
+                const games = Object.fromEntries(keys.splice(0, CHUNK).map(key => [key, null]));
+                const user = keys.length ? { profile: shelf.profile, goals: shelf.goals } : { deleted: true };
+                version = await writeShelf(uid, version, { ...user, games });
+            } while (keys.length);
+            return;
+        } catch (error) {
+            if (error.code !== 'CONFLICT' || attempt === RETRIES) throw error;
+        }
+    }
+}
+
 /** Dua tab yang terbuka bersamaan bergantian, supaya tidak saling menimpa */
-export const sync = (uid) => (navigator.locks
-    ? navigator.locks.request('gamevault-sync', () => syncOnce(uid))
-    : syncOnce(uid));
+const inTurn = (action) => (navigator.locks ? navigator.locks.request('gamevault-sync', action) : action());
+
+export const sync = (uid, signedIn = false) => inTurn(() => syncOnce(uid, signedIn));
+
+/** Kosongkan isi akun di database; yang tersisa hanya penanda "deleted" */
+export const erase = (uid) => inTurn(() => eraseOnce(uid));

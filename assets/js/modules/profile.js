@@ -1,6 +1,6 @@
 /* assets/js/modules/profile.js */
 import { Auth } from '../auth.js';
-import { isOnlineUser, logoutOnline, moveOnline, syncNow, syncStatus } from '../account.js';
+import { deleteOnline, forget, isOnlineUser, logoutOnline, moveOnline, syncNow, syncStatus } from '../account.js';
 import { isCloudReady, sendPasswordReset } from '../cloud.js';
 import { DEMO_USER, Storage } from '../storage.js';
 import { Theme } from '../theme.js';
@@ -234,6 +234,7 @@ function start() {
         for (const id of ['sync-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
         byId('password-field').hidden = true;
         email.disabled = true;
+        byId('delete-info').textContent = 'Akun dan seluruh isi raknya dihapus permanen dari semua perangkat.';
         byId('logout-info').textContent = 'Rak tetap tersimpan online. Salinan di browser ini dihapus.';
 
         const paintSync = () => {
@@ -257,36 +258,95 @@ function start() {
         });
     }
 
-    byId('btn-move').addEventListener('click', () => {
-        const user = getUser();
+    /** Dialog dengan isian kata sandi. onSubmit(password) boleh melempar error; pesannya tampil di bawah isian. */
+    function askPassword({ title, message, label, autocomplete, submitText, isDanger = false, validate, onSubmit }) {
         const dialog = Modal.open({
-            title: 'Pindahkan ke akun online?',
-            body: `<form id="move-form" novalidate>
+            title,
+            body: `<form novalidate>
                 <div class="dialog-body">
-                    <p>Akun online dibuat dengan email ${esc(user.email)}. Pakai email yang benar-benar milikmu, karena tautan lupa kata sandi dikirim ke sana.</p>
-                    <div class="field move-field">
-                        <label for="move-password">Kata sandi untuk akun online <span class="field-hint">(minimal 6 karakter)</span></label>
-                        <input type="password" id="move-password" autocomplete="new-password" aria-describedby="move-error">
-                        <p class="field-error" id="move-error"></p>
+                    <p>${esc(message)}</p>
+                    <div class="field dialog-password">
+                        <label for="dialog-password">${label}</label>
+                        <input type="password" id="dialog-password" autocomplete="${autocomplete}" aria-describedby="dialog-password-error">
+                        <p class="field-error" id="dialog-password-error"></p>
                     </div>
                 </div>
                 <div class="dialog-foot">
                     <button type="button" class="btn" data-close>Batal</button>
-                    <button type="submit" class="btn btn-primary">Pindahkan</button>
+                    <button type="submit" class="btn ${isDanger ? 'btn-danger' : 'btn-primary'}">${esc(submitText)}</button>
                 </div>
             </form>`
         });
         const input = dialog.querySelector('input');
         input.focus();
-        setupForm(dialog.querySelector('form'), () => [[input, Validation.validatePassword(input.value)]], async () => {
+        setupForm(dialog.querySelector('form'), () => [[input, validate(input.value)]], async () => {
             try {
-                await moveOnline(user, input.value);
-                window.location.reload();
+                await onSubmit(input.value);
             } catch (error) {
                 console.error(error);
-                setFieldError(input, error.code === 'INVALID_LOGIN_CREDENTIALS'
-                    ? 'Email ini sudah punya akun online dengan kata sandi lain. Isi kata sandi akun itu.' : error.message);
+                setFieldError(input, error.message);
                 input.focus();
+            }
+        });
+    }
+
+    byId('btn-move').addEventListener('click', () => {
+        const user = getUser();
+        askPassword({
+            title: 'Pindahkan ke akun online?',
+            message: `Akun online dibuat dengan email ${user.email}. Pakai email yang benar-benar milikmu, karena tautan lupa kata sandi dikirim ke sana.`,
+            label: 'Kata sandi untuk akun online <span class="field-hint">(minimal 6 karakter)</span>',
+            autocomplete: 'new-password',
+            submitText: 'Pindahkan',
+            validate: Validation.validatePassword,
+            onSubmit: async (value) => {
+                try {
+                    await moveOnline(user, value);
+                } catch (error) {
+                    throw error.code === 'INVALID_LOGIN_CREDENTIALS'
+                        ? new Error('Email ini sudah punya akun online dengan kata sandi lain. Isi kata sandi akun itu.', { cause: error }) : error;
+                }
+                window.location.reload();
+            }
+        });
+    });
+
+    // Akun demo dipakai bersama dan selalu dibuat ulang, jadi tidak perlu dihapus
+    if (currentUser.id === DEMO_USER.id) byId('delete-row').remove();
+    else byId('btn-delete').addEventListener('click', () => {
+        const total = Storage.getUserCollection(currentUser.id).length;
+        const title = 'Hapus akun?';
+        const message = `Akun ${currentUser.email}, ${total} game beserta catatannya, dan target tahunan dihapus permanen dari ${online ? 'semua perangkat' : 'browser ini'}. `
+            + 'Ini tidak bisa dibatalkan. Kalau raknya masih dibutuhkan, ekspor dulu lewat Cadangan koleksi.';
+        if (online) {
+            askPassword({
+                title,
+                message,
+                label: 'Kata sandi',
+                autocomplete: 'current-password',
+                submitText: 'Hapus akun',
+                isDanger: true,
+                validate: value => (value ? null : 'Kata sandi diperlukan.'),
+                onSubmit: async (value) => {
+                    try {
+                        await deleteOnline(currentUser, value);
+                    } catch (error) {
+                        throw error.code === 'INVALID_LOGIN_CREDENTIALS' ? new Error('Kata sandi salah.', { cause: error }) : error;
+                    }
+                    window.location.href = 'login.html';
+                }
+            });
+            return;
+        }
+        Modal.confirm({
+            title,
+            message,
+            confirmText: 'Hapus akun',
+            isDanger: true,
+            onConfirm: () => {
+                forget(currentUser.id);
+                Auth.logout();
+                window.location.href = 'login.html';
             }
         });
     });

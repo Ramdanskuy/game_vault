@@ -2,7 +2,7 @@ import { useDevice } from './browser.js';
 import { createFirebase } from './firebase.js';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOnlineUser, loginOnline, logoutOnline, moveOnline, registerOnline } from '../assets/js/account.js';
+import { deleteOnline, isOnlineUser, loginOnline, logoutOnline, moveOnline, registerOnline } from '../assets/js/account.js';
 import { Auth } from '../assets/js/auth.js';
 import { getSession, isCloudReady, setConfig } from '../assets/js/cloud.js';
 import { getGoals, saveGoals } from '../assets/js/goal.js';
@@ -193,6 +193,68 @@ test('akun lokal yang emailnya sudah online digabung', async () => {
     Storage.addGameToCollection({ id: 's1', userId: local.id, rawgId: 60, title: 'Game 60' });
     await moveOnline(local, PASSWORD);
     assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 60']);
+});
+
+const cloudGames = () => [...firebase.docs.keys()].filter(name => name.includes('/games/')).length;
+const nothingLocal = () => {
+    assert.deepEqual([shelf().length, getSession(), Auth.isLoggedIn(), getGoals(uid)], [0, null, false, {}]);
+    assert.equal(Storage.getUsers().some(user => user.id === uid), false);
+};
+
+test('hapus akun membuang data online dan salinan di browser', async () => {
+    await deleteOnline(Auth.getCurrentUser(), PASSWORD);
+    nothingLocal();
+    assert.equal(cloudGames(), 0);
+    assert.doesNotMatch(JSON.stringify([...firebase.docs]), /budi|Game 1/);
+    await assert.rejects(loginOnline(EMAIL, PASSWORD), { code: 'INVALID_LOGIN_CREDENTIALS' });
+});
+
+test('kata sandi salah tidak menghapus apa pun', async () => {
+    await assert.rejects(deleteOnline(Auth.getCurrentUser(), 'salah123'), { code: 'INVALID_LOGIN_CREDENTIALS' });
+    assert.deepEqual([shelf().length, cloudGames(), isOnlineUser(uid)], [2, 2, true]);
+});
+
+test('perangkat lain tidak mengunggah ulang rak akun yang dihapus', async () => {
+    await deleteOnline(Auth.getCurrentUser(), PASSWORD);
+    useDevice('laptop');
+    add(3);
+    await assert.rejects(sync(uid), { code: 'ACCOUNT_DELETED' });
+    localStorage.setItem('gamevault_cloud', JSON.stringify({ ...getSession(), expiresAt: 0 }));
+    await assert.rejects(sync(uid), { code: 'ACCOUNT_DELETED' }); // juga setelah tokennya habis
+    await logoutOnline(uid);
+    nothingLocal();
+    assert.equal(cloudGames(), 0);
+});
+
+test('hapus akun menang walau perangkat lain sedang menyimpan', async () => {
+    firebase.beforeCommit = async () => {
+        await on('laptop', () => add(8));
+        useDevice('hp');
+    };
+    await deleteOnline(Auth.getCurrentUser(), PASSWORD);
+    assert.equal(cloudGames(), 0);
+});
+
+test('rak besar ikut terhapus seluruhnya', async () => {
+    await on('hp', () => Storage.saveCollections([...Storage.getCollections(),
+        ...Array.from({ length: 900 }, (_, i) => ({ id: `b${i}`, userId: uid, rawgId: 1000 + i, title: `B${i}` }))]));
+    await deleteOnline(Auth.getCurrentUser(), PASSWORD);
+    assert.equal(cloudGames(), 0);
+});
+
+test('penghapusan yang terputus bisa diulang atau akunnya dipakai lagi', async () => {
+    const fetch = globalThis.fetch;
+    const user = Auth.getCurrentUser();
+    globalThis.fetch = (url, options) => (url.includes(':delete?') ? Promise.reject(new TypeError()) : fetch(url, options));
+    await assert.rejects(deleteOnline(user, PASSWORD), { code: 'OFFLINE' });
+    globalThis.fetch = fetch;
+    useDevice('baru');
+    localStorage.clear();
+    await loginOnline(EMAIL, PASSWORD);
+    await on('baru', () => add(5));
+    assert.deepEqual([titles(), cloudGames()], [['Game 5'], 1]);
+    await deleteOnline(user, PASSWORD);
+    assert.equal(firebase.users.size, 0);
 });
 
 test('data orang lain ditolak', async () => {
