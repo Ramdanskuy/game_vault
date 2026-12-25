@@ -4,6 +4,7 @@ import { Auth } from './auth.js';
 export const Router = {
     checkAuth() {
         const path = window.location.pathname;
+        if (path.endsWith('/shared.html')) return; // rak publik terbuka untuk siapa pun
         const isLoggedIn = Auth.isLoggedIn();
 
         const isAuthPage = path.endsWith('/login.html') || path.endsWith('/register.html');

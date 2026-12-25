@@ -1,7 +1,8 @@
-/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, ganti email, keluar, hapus, dan sinkronisasi otomatis */
+/* assets/js/account.js — akun online: daftar, masuk, pindah dari akun lokal, ganti email, rak publik, keluar, hapus, dan sinkronisasi otomatis */
 import { Auth } from './auth.js';
 import { newGamesOnly } from './backup.js';
 import { clearSession, CloudError, deleteUser, fetchEmail, getSession, sendEmailChange, signIn, signUp } from './cloud.js';
+import { newShareId } from './share.js';
 import { Storage, watchStorage } from './storage.js';
 import { erase, hasPending, profileOf, saveBase, sync } from './sync.js';
 import { Toast } from './components/toast.js';
@@ -99,6 +100,22 @@ export async function refreshEmail(uid) {
     saveEmail(uid, email);
     Auth.startSession({ ...user, email });
     return email;
+}
+
+/**
+ * Nyalakan atau matikan rak publik. Tautannya selalu baru setiap dinyalakan. Bila gagal, dikembalikan seperti
+ * semula, supaya pengguna tidak mengira raknya sudah tertutup padahal masih bisa dibuka orang.
+ */
+export async function setShare(uid, isOn) {
+    const save = (share) => Storage.saveUsers(Storage.getUsers().map(user => (user.id === uid ? { ...user, share } : user)));
+    const before = Storage.getUsers().find(user => user.id === uid).share;
+    save(isOn ? newShareId() : undefined);
+    try {
+        await sync(uid);
+    } catch (error) {
+        save(before);
+        throw error;
+    }
 }
 
 /** Salinan di browser ini dihapus, kecuali masih ada perubahan yang belum sampai ke database */

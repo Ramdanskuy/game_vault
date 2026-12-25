@@ -172,7 +172,8 @@ export async function deleteUser() {
 /* --- Database ---
    users/{uid}               profil, target, dan "rev" yang berganti setiap ada perubahan
                              (setelah akun dihapus hanya tersisa "deleted", supaya perangkat lain ikut keluar)
-   users/{uid}/games/{key}   satu dokumen per game */
+   users/{uid}/games/{key}   satu dokumen per game
+   shelves/{share}           rak publik, bisa dibuka tanpa masuk; isinya diatur share.js */
 
 function encode(value) {
     if (value === null) return { nullValue: null };
@@ -228,19 +229,36 @@ export async function readShelf(uid, knownVersion) {
 /**
  * Simpan perubahan sekaligus: semuanya masuk atau tidak sama sekali. Ditolak dengan kode CONFLICT bila
  * perangkat lain sudah menyimpan sesuatu setelah version. games = { key: game, atau null untuk dihapus };
- * sisanya (profile dan goals, atau deleted) menjadi isi dokumen pengguna.
+ * shares = { kode: isi rak publik, atau null untuk dihapus }; sisanya (profile dan goals, atau deleted)
+ * menjadi isi dokumen pengguna.
  * Mengembalikan version yang baru.
  */
-export async function writeShelf(uid, version, { games, ...user }) {
+export async function writeShelf(uid, version, { games, shares = {}, ...user }) {
     const { documents, userPath, headers } = await openDatabase(uid);
     const writes = Object.entries(games).map(([key, game]) => {
         const name = `${userPath}/games/${key}`;
         return game ? { update: { name, fields: encodeFields(game) } } : { delete: name };
     });
+    for (const [id, shelf] of Object.entries(shares)) {
+        const name = `${documents}/shelves/${id}`;
+        writes.push(shelf ? { update: { name, fields: encodeFields({ ...shelf, owner: uid }) } } : { delete: name });
+    }
     writes.push({
         update: { name: userPath, fields: encodeFields({ ...user, rev: crypto.randomUUID() }) },
         currentDocument: version ? { updateTime: version } : { exists: false }
     });
     const { writeResults } = await postJson(`${DB_URL}/${documents}:commit`, { writes }, headers);
     return writeResults.at(-1).updateTime;
+}
+
+/** Isi rak publik, atau null bila tautannya salah atau sudah dimatikan. Tidak perlu masuk. */
+export async function readPublicShelf(id) {
+    const { FIREBASE_PROJECT_ID } = await getConfig();
+    try {
+        const { fields } = await request(`${DB_URL}/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/shelves/${id}`);
+        return decodeFields(fields);
+    } catch (error) {
+        if (error.code === 'NOT_FOUND') return null;
+        throw error;
+    }
 }

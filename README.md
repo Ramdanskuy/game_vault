@@ -38,7 +38,8 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 11. **Rangkuman Tahun**: Buat gambar berisi game yang tamat dalam satu tahun, total jam main, genre terbanyak, dan nilai tertinggi dari halaman Statistik, lalu simpan atau bagikan.
 12. **Cadangan Koleksi**: Ekspor rak dan target tahunan ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
 13. **Bisa Dipasang (PWA)**: Pasang GameVault di HP atau laptop dari halaman Profil. Rak, detail, dan statistik tetap terbuka tanpa internet; pencarian game tetap membutuhkannya.
-14. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+14. **Rak Publik**: Bagikan rak lewat tautan yang bisa dibuka tanpa akun. Yang tampil hanya nama, foto, serta judul, sampul, status, dan rating game. Tautannya bisa dimatikan kapan saja dari halaman Profil.
+15. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -53,12 +54,13 @@ gamevault/
 ├── add-game.html         # Halaman Pencarian & Penambahan Game dari RAWG
 ├── detail.html           # Halaman Metadata Lengkap & Ulasan Pribadi
 ├── stats.html            # Statistik koleksi
+├── shared.html           # Rak publik yang dibuka lewat tautan
 ├── profile.html          # Halaman Info Pengguna & Preferensi Tema
 ├── manifest.json         # Nama, ikon, dan warna aplikasi saat dipasang
 ├── sw.js                 # Service worker untuk mode offline
 ├── package.json          # Perintah tes; tidak ada pustaka yang dipasang
 ├── tests/                # Tes otomatis
-├── firestore.rules       # Aturan akses database: tiap pengguna hanya bisa membuka datanya sendiri
+├── firestore.rules       # Aturan akses database: data pribadi hanya untuk pemiliknya, rak publik bisa dibaca siapa pun
 ├── README.md             # Dokumentasi sistem
 ├── assets/
 │   ├── css/
@@ -71,6 +73,7 @@ gamevault/
 │   │   ├── dashboard.css   # Beranda
 │   │   ├── library.css     # Rak saya dan Tambah game
 │   │   ├── detail.css      # Detail game
+│   │   ├── shared.css      # Rak publik
 │   │   ├── stats.css       # Statistik
 │   │   └── profile.css     # Profil dan pengaturan
 │   ├── images/
@@ -92,6 +95,7 @@ gamevault/
 │       ├── theme.js        # Pengubah tema
 │       ├── router.js       # Pelindung halaman yang butuh login
 │       ├── validation.js   # Validasi formulir
+│       ├── share.js        # Isi rak publik dan pemeriksaannya
 │       ├── status.js       # Daftar status game, label, dan ikonnya
 │       ├── icons.js        # Ikon SVG
 │       ├── ui.js           # Fungsi bantu tampilan
@@ -104,6 +108,7 @@ gamevault/
 │       │   ├── addGame.js
 │       │   ├── detail.js
 │       │   ├── stats.js
+│       │   ├── shared.js
 │       │   └── profile.js
 │       └── components/     # Komponen yang dipakai ulang
 │           ├── navbar.js
@@ -144,9 +149,11 @@ Akun online memakai Firebase paket gratis (Spark), tanpa kartu pembayaran.
 3. Buka **Firestore Database**, buat database dalam *production mode*, lalu tempel isi `firestore.rules` di tab **Rules** dan klik **Publish**.
 4. Buka **Project settings**, tambahkan aplikasi web, lalu salin `apiKey` dan `projectId` ke `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID` di `config.js`. Di Vercel, isi dua Environment Variable dengan nama yang sama.
 
-Kunci Firebase memang bisa dilihat pengunjung; yang melindungi data adalah `firestore.rules`, jadi langkah 3 wajib.
+Kunci Firebase memang bisa dilihat pengunjung; yang melindungi data adalah `firestore.rules`, jadi langkah 3 wajib, dan diulang setiap kali `firestore.rules` berubah.
 
 **Cara kerjanya**: halaman tetap membaca dan menulis `LocalStorage`, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung. Setelah akun dihapus, di database hanya tersisa penanda kosong, supaya perangkat lain ikut keluar dan tidak mengunggah raknya lagi.
+
+**Rak publik** disimpan terpisah di `shelves/{kode acak}` dan ditulis bersamaan dengan rak pribadi, jadi isinya selalu sama. Data itu dihapus saat rak publik dimatikan atau akunnya dihapus.
 
 ### Mode Offline:
 

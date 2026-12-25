@@ -16,6 +16,7 @@ const currentUser = Auth.getCurrentUser();
 Theme.init(currentUser ? currentUser.id : null);
 
 if (currentUser) Navbar.render(currentUser);
+else Navbar.renderGuest();
 hydrateIcons();
 startPwa();
 if (currentUser && isOnlineUser(currentUser.id)) {

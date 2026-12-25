@@ -1,0 +1,21 @@
+/* assets/css/shared.css — rak publik yang dibuka lewat tautan */
+.shared-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
+    margin-bottom: var(--s5);
+}
+
+.shared-head > :last-child { min-width: 0; }
+
+.shared-head .avatar {
+    width: 72px;
+    height: 72px;
+    font-size: 2rem;
+    font-stretch: 80%;
+}
+
+@media (max-width: 760px) {
+    .shared-head { gap: var(--s4); }
+    .shared-head .avatar { width: 56px; height: 56px; font-size: 1.5rem; }
+}

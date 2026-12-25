@@ -1,7 +1,8 @@
 /* assets/js/modules/profile.js */
 import { Auth } from '../auth.js';
-import { changeEmail, deleteOnline, forget, isOnlineUser, logoutOnline, moveOnline, refreshEmail, syncNow, syncStatus } from '../account.js';
+import { changeEmail, deleteOnline, forget, isOnlineUser, logoutOnline, moveOnline, refreshEmail, setShare, syncNow, syncStatus } from '../account.js';
 import { isCloudReady, sendPasswordReset } from '../cloud.js';
+import { shareUrl } from '../share.js';
 import { DEMO_USER, Storage } from '../storage.js';
 import { Theme } from '../theme.js';
 import { Validation } from '../validation.js';
@@ -234,7 +235,7 @@ function start() {
     else if (currentUser.id !== DEMO_USER.id) isCloudReady().then(ready => { byId('move-row').hidden = !ready; });
 
     function setupOnline() {
-        for (const id of ['sync-row', 'email-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
+        for (const id of ['sync-row', 'share-row', 'email-row', 'reset-row', 'edit-email-hint']) byId(id).hidden = false;
         byId('password-field').hidden = true;
         email.disabled = true;
         byId('delete-info').textContent = 'Akun dan seluruh isi raknya dihapus permanen dari semua perangkat.';
@@ -248,6 +249,53 @@ function start() {
         paintSync();
         document.addEventListener('syncchange', paintSync);
         byId('btn-sync').addEventListener('click', () => syncNow(currentUser.id));
+
+        const paintShare = () => {
+            const { share } = getUser();
+            byId('share-info').textContent = share
+                ? 'Aktif. Siapa pun yang punya tautannya bisa melihat rak ini tanpa masuk.'
+                : 'Bagikan rak lewat tautan yang bisa dibuka tanpa akun.';
+            byId('btn-share').hidden = Boolean(share);
+            for (const id of ['share-link', 'btn-share-copy', 'btn-share-off']) byId(id).hidden = !share;
+            if (share) byId('share-link').href = shareUrl(share);
+        };
+        paintShare();
+
+        const switchShare = async (button, isOn, message) => {
+            button.disabled = true;
+            try {
+                await setShare(currentUser.id, isOn);
+                Toast.success(message);
+            } catch (error) {
+                console.error(error);
+                Toast.error(isOn ? error.message : `Rak publik belum dimatikan. ${error.message}`, 8000);
+            }
+            button.disabled = false;
+            paintShare();
+            byId(getUser().share ? 'btn-share-copy' : 'btn-share').focus();
+        };
+        byId('btn-share').addEventListener('click', (e) => Modal.confirm({
+            title: 'Buat rak publik?',
+            message: 'Yang bisa dilihat orang: nama, foto, serta semua game di rak dengan status dan ratingnya. Email, bio, catatan, jam main, dan target tidak ikut. Isinya mengikuti rakmu, dan bisa dimatikan kapan saja.',
+            confirmText: 'Buat tautan',
+            onConfirm: () => switchShare(e.target, true, 'Rak publik aktif. Salin tautannya untuk dibagikan.')
+        }));
+        byId('btn-share-off').addEventListener('click', (e) => Modal.confirm({
+            title: 'Matikan rak publik?',
+            message: 'Tautan yang sudah dibagikan tidak bisa dibuka lagi. Kalau nanti dinyalakan lagi, tautannya baru.',
+            confirmText: 'Matikan',
+            isDanger: true,
+            onConfirm: () => switchShare(e.target, false, 'Rak publik sudah dimatikan.')
+        }));
+        byId('btn-share-copy').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(byId('share-link').href);
+                Toast.success('Tautan rak publik disalin.');
+            } catch (error) {
+                console.error(error);
+                Toast.error('Tautan tidak bisa disalin otomatis. Buka raknya, lalu salin alamatnya.');
+            }
+        });
 
         // Tautan di email biasanya dibuka di tab lain, jadi diperiksa lagi saat kembali ke halaman ini
         const checkEmail = async () => {

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Rak publik - GameVault</title>
+    <!-- Rak hanya untuk orang yang diberi tautannya, jadi tidak ikut mesin pencari -->
+    <meta name="robots" content="noindex">
+    <meta name="description" content="Lihat koleksi game yang dibagikan lewat GameVault, lengkap dengan status dan ratingnya.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GameVault">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:title" content="Rak game di GameVault">
+    <meta property="og:description" content="Lihat koleksi game yang dibagikan lewat GameVault, lengkap dengan status dan ratingnya.">
+    <meta property="og:image" content="https://game-vault-mocha-ten.vercel.app/assets/images/og-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Rak GameVault berisi sampul game">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/images/icon-180.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#272b2f">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+    <link rel="stylesheet" href="assets/css/reset.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/global.css">
+    <link rel="stylesheet" href="assets/css/shelf.css">
+    <link rel="stylesheet" href="assets/css/library.css">
+    <link rel="stylesheet" href="assets/css/shared.css">
+    <script src="assets/js/theme-boot.js"></script>
+    <script type="module" src="assets/js/app.js"></script>
+    <script type="module" src="assets/js/modules/shared.js"></script>
+</head>
+<body>
+    <header class="topbar"></header>
+
+    <main class="page" id="main">
+        <div class="shared-head" id="shared-head" hidden>
+            <div id="shared-avatar"></div>
+            <div>
+                <h1 id="shared-name"></h1>
+                <p class="muted" id="shared-counts"></p>
+            </div>
+        </div>
+        <div class="toolbar" id="shared-toolbar" hidden>
+            <div class="status-tabs" id="status-tabs" role="group" aria-label="Saring menurut status"></div>
+        </div>
+        <div id="games"><p class="muted" role="status">Membuka rak...</p></div>
+    </main>
+</body>
+</html>
