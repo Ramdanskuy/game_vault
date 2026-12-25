@@ -48,6 +48,7 @@ const FILES = [
     'assets/js/components/modal.js',
     'assets/js/components/navbar.js',
     'assets/js/components/toast.js',
+    'assets/js/components/yearRecap.js',
     'assets/js/goal.js',
     'assets/js/icons.js',
     'assets/js/modules/addGame.js',

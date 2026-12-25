@@ -34,7 +34,10 @@
             <section class="section" aria-labelledby="finished-heading">
                 <div class="page-head">
                     <h2 id="finished-heading">Game tamat per bulan</h2>
-                    <label class="stat-year" id="year-field">Tahun <select class="input" id="year"></select></label>
+                    <div class="stat-actions">
+                        <label class="stat-year" id="year-field">Tahun <select class="input" id="year"></select></label>
+                        <button type="button" class="btn" id="btn-recap" hidden><span data-icon="image"></span>Buat rangkuman</button>
+                    </div>
                 </div>
                 <div id="finished"></div>
                 <p class="muted stat-note" id="undated" hidden></p>

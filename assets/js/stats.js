@@ -33,6 +33,21 @@ export function finishedIn(games, year) {
     return { list, months };
 }
 
+/**
+ * Isi gambar rangkuman satu tahun, dihitung dari game yang tamat pada tahun itu.
+ * Urutannya dari rating tertinggi, lalu jam main terbanyak.
+ */
+export function recapOf(games, year) {
+    const list = finishedIn(games, year).list
+        .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.hours || 0) - (a.hours || 0));
+    return {
+        list,
+        hours: summarize(list).hours,
+        genre: topGenres(list, 1)[0]?.label || '',
+        best: list[0]?.rating > 0 ? list[0] : null
+    };
+}
+
 /** Genre dari game yang sudah dimainkan; wishlist belum dihitung */
 export function topGenres(games, limit = 6) {
     const counts = new Map();

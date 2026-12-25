@@ -24,6 +24,8 @@
 
 .stat-tiles span { color: var(--ink-2); font-size: 0.9375rem; }
 
+.stat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+
 .stat-year {
     display: inline-flex;
     align-items: center;
@@ -34,6 +36,10 @@
 .stat-year[hidden] { display: none; }
 .stat-year .input { width: auto; }
 .stat-note { margin-top: var(--s4); }
+
+/* Gambar rangkuman harus terlihat utuh bersama tombolnya */
+.recap { display: grid; place-items: center; min-height: 240px; }
+.recap img { max-width: 100%; max-height: calc(100dvh - 230px); border-radius: var(--radius); }
 
 /* Batang berdiri di papan rak, satu kolom per bulan */
 .month-chart {
