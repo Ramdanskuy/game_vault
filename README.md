@@ -33,8 +33,9 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 7. **Catatan Main**: Simpan tanggal mulai, tanggal tamat, dan jam main tiap game. Tanggal terisi otomatis saat status diganti dan bisa dikoreksi.
 8. **Pilihkan Game**: Ambil satu game acak dari Wishlist, bisa disaring per genre, lalu langsung mulai main.
 9. **Statistik**: Lihat game tamat per bulan, total jam main, genre yang dimainkan, dan sebaran rating.
-10. **Cadangan Koleksi**: Ekspor rak ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
-11. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+10. **Target Tahunan**: Pasang jumlah game yang ingin ditamatkan tahun ini atau tahun depan. Progresnya di Beranda terisi dari tanggal tamat tiap game.
+11. **Cadangan Koleksi**: Ekspor rak dan target tahunan ke file JSON dan impor lagi di browser atau perangkat lain lewat halaman Profil. Game yang sudah ada tidak ditimpa, dan data akun tidak ikut disimpan.
+12. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -72,6 +73,7 @@ gamevault/
 │       ├── storage.js      # Akses LocalStorage dan data demo
 │       ├── playlog.js      # Tanggal mulai, tanggal tamat, dan jam main
 │       ├── stats.js        # Hitungan statistik
+│       ├── goal.js         # Target game tamat per tahun
 │       ├── backup.js       # Ekspor dan impor koleksi (JSON)
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
 │       ├── config.example.js # Contoh pengaturan kunci RAWG
@@ -99,6 +101,7 @@ gamevault/
 │           ├── gameForm.js
 │           ├── gameActions.js
 │           ├── gamePicker.js
+│           ├── goalCard.js
 │           └── coverPreview.js
 
 ```

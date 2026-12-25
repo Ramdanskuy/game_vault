@@ -1,6 +1,7 @@
 /* assets/js/backup.js — ekspor dan impor koleksi sebagai file JSON */
 import { STATUSES } from './status.js';
 import { MAX_HOURS, today } from './playlog.js';
+import { cleanGoals } from './goal.js';
 
 const APP = 'GameVault';
 const VERSION = 1;
@@ -8,11 +9,12 @@ const FIELDS = ['rawgId', 'title', 'coverImage', 'genres', 'platforms', 'release
     'status', 'startedAt', 'finishedAt', 'hours', 'rating', 'favorite', 'notes', 'dateAdded'];
 
 /** Isi file cadangan. Data akun dan kata sandi sengaja tidak ikut. */
-export function createBackup(games) {
+export function createBackup(games, goals = {}) {
     return JSON.stringify({
         app: APP,
         version: VERSION,
         exportedAt: new Date().toISOString(),
+        goals,
         games: games.map(game => Object.fromEntries(FIELDS.map(field => [field, game[field]])))
     }, null, 2);
 }
@@ -27,7 +29,7 @@ export function readBackup(text) {
     if (data.version > VERSION) throw new Error('File cadangan dari versi yang lebih baru');
 
     const games = data.games.map(cleanGame).filter(Boolean);
-    return { games, invalid: data.games.length - games.length };
+    return { games, goals: cleanGoals(data.goals), invalid: data.games.length - games.length };
 }
 
 /** Pilih game yang belum ada di rak, supaya data yang sudah ada tidak tertimpa atau dobel */

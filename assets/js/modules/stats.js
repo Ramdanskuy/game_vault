@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { esc, formatDate } from '../ui.js';
 import { formatHours } from '../playlog.js';
 import { finishedIn, finishedYears, mostPlayed, ratingSpread, summarize, topGenres } from '../stats.js';
+import { getGoals } from '../goal.js';
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
     'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -62,6 +63,7 @@ function start() {
             return;
         }
         const { list, months } = finishedIn(games, year);
+        const target = getGoals(currentUser.id)[year];
         const top = Math.max(3, ...months); // satu game jangan sampai terlihat setinggi grafik
         byId('finished').innerHTML = `
             <ol class="month-chart" aria-label="Game tamat per bulan pada ${year}">
@@ -73,7 +75,7 @@ function start() {
                     <span class="visually-hidden">${MONTHS[index]}: ${count} game</span>
                 </li>`).join('')}
             </ol>
-            <h3 class="finished-title">${list.length} game tamat pada ${year}</h3>
+            <h3 class="finished-title">${list.length} game tamat pada ${year}${target ? `, targetnya ${target}` : ''}</h3>
             <ul class="finished-list">
                 ${list.map(game => `<li>${gameLink(game)}<span class="muted">${formatDate(game.finishedAt)}${game.hours ? `, ${formatHours(game.hours)}` : ''}</span></li>`).join('')}
             </ul>`;

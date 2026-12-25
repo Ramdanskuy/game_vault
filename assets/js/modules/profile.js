@@ -4,6 +4,7 @@ import { Storage } from '../storage.js';
 import { Theme } from '../theme.js';
 import { Validation } from '../validation.js';
 import { createBackup, newGamesOnly, readBackup } from '../backup.js';
+import { getGoals, saveGoals } from '../goal.js';
 import { today } from '../playlog.js';
 import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
@@ -144,7 +145,7 @@ function start() {
 
     byId('btn-export').addEventListener('click', () => {
         const games = Storage.getUserCollection(currentUser.id);
-        const url = URL.createObjectURL(new Blob([createBackup(games)], { type: 'application/json' }));
+        const url = URL.createObjectURL(new Blob([createBackup(games, getGoals(currentUser.id))], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
         link.download = `gamevault-${today()}.json`;
@@ -170,19 +171,26 @@ function start() {
 
         const added = newGamesOnly(backup.games, Storage.getUserCollection(currentUser.id));
         const owned = backup.games.length - added.length;
+        // Target yang sudah dipasang di sini tidak ditimpa
+        const goals = getGoals(currentUser.id);
+        const newYears = Object.keys(backup.goals).filter(year => !goals[year]);
+        const addedText = [
+            added.length && `${added.length} game`,
+            newYears.length && `target ${newYears.join(', ')}`
+        ].filter(Boolean).join(' dan ');
         const skipped = [
             owned && `${owned} game sudah ada di rak dan tidak diubah.`,
             backup.invalid && `${backup.invalid} data rusak dilewati.`
         ].filter(Boolean).join(' ');
-        if (added.length === 0) {
-            Toast.info(`Tidak ada game baru untuk ditambahkan. ${skipped}`);
+        if (!addedText) {
+            Toast.info(`Tidak ada yang baru untuk ditambahkan. ${skipped}`);
             return;
         }
 
         Modal.confirm({
             title: 'Impor koleksi?',
-            message: `${added.length} game akan ditambahkan ke rak. ${skipped}`.trim(),
-            confirmText: `Tambahkan ${added.length} game`,
+            message: `Yang akan ditambahkan: ${addedText}. ${skipped}`.trim(),
+            confirmText: 'Tambahkan',
             onConfirm: () => {
                 try {
                     Storage.saveCollections([...Storage.getCollections(), ...added.map((game, index) => ({
@@ -190,12 +198,13 @@ function start() {
                         userId: currentUser.id,
                         ...game
                     }))]);
+                    if (newYears.length) saveGoals(currentUser.id, { ...backup.goals, ...goals });
                 } catch (error) {
                     console.error(error);
                     Toast.error('Penyimpanan browser penuh. Koleksi belum diimpor.');
                     return;
                 }
-                Toast.success(`${added.length} game masuk rak.`);
+                Toast.success(`Berhasil ditambahkan: ${addedText}.`);
                 renderProfile();
             }
         });
