@@ -1,7 +1,16 @@
 /* assets/js/api.js — satu-satunya pintu ke RAWG API */
 
-const API_KEY = '';
 const BASE_URL = 'https://api.rawg.io/api';
+
+/** Kunci RAWG belum diisi. Kunci yang salah terbaca sebagai gangguan jaringan karena RAWG menolaknya tanpa header CORS. */
+export class ApiKeyError extends Error {}
+
+/** Diimpor saat dibutuhkan, supaya halaman lain tetap jalan bila config.js belum dibuat */
+async function getApiKey() {
+    const config = await import('./config.js').catch(() => ({}));
+    if (!config.RAWG_API_KEY) throw new ApiKeyError('Kunci RAWG belum diisi di assets/js/config.js');
+    return config.RAWG_API_KEY;
+}
 
 /** RAWG sering butuh beberapa detik, jadi jawabannya diingat selama tab terbuka */
 async function request(path, params = {}) {
@@ -9,7 +18,7 @@ async function request(path, params = {}) {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    const query = new URLSearchParams({ key: API_KEY, ...params });
+    const query = new URLSearchParams({ key: await getApiKey(), ...params });
     const response = await fetch(`${BASE_URL}${path}?${query}`);
     if (!response.ok) throw new Error(`RAWG ${response.status}: ${path}`);
     const data = await response.json();
