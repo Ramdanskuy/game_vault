@@ -1,0 +1,22 @@
+name: Tes
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  tes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Jalankan tes
+        run: npm test
+      - name: Coba build Vercel
+        run: sh vercel-build.sh
+        env:
+          RAWG_API_KEY: kunciuntuktes
