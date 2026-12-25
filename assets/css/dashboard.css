@@ -88,8 +88,8 @@
 }
 
 .mini a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.mini a > span:last-child {
-    min-width: 0;
+.mini-text { min-width: 0; }
+.mini-text > span {
     overflow: hidden;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -98,7 +98,20 @@
     line-clamp: 2;
 }
 
+.mini-text small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.mini-text strong { color: var(--ink); }
+
 .mini .art { flex: none; width: 104px; height: 64px; }
+
+.release-note { margin-top: var(--s3); font-size: 0.9375rem; }
+.release-note:empty { display: none; }
 
 /* ─── Pilihkan game ────────────────────────────────────────── */
 .pick-art { aspect-ratio: 16 / 9; margin-bottom: var(--s4); border-radius: var(--radius); overflow: hidden; }

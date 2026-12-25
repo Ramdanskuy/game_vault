@@ -10,7 +10,10 @@ import { GoalCard } from '../components/goalCard.js';
 import { createGameActions } from '../components/gameActions.js';
 import { datesForStatus, formatHours } from '../playlog.js';
 import { getGoals, goalProgress, thisYear } from '../goal.js';
+import { countdownText, isReleased, refreshReleases, releaseSchedule } from '../releases.js';
 import { Toast } from '../components/toast.js';
+
+const MAX_RELEASES = 6;
 
 const currentUser = Auth.getCurrentUser();
 if (currentUser) start();
@@ -18,18 +21,23 @@ if (currentUser) start();
 function start() {
     const resumeEl = document.getElementById('resume');
     const baysEl = document.getElementById('bays');
+    const releasesEl = document.getElementById('releases');
     const recentEl = document.getElementById('recent-games');
     const pickBtn = document.getElementById('btn-pick');
     const goalEl = document.getElementById('goal-section');
     const actions = createGameActions(render);
-    const wishlist = () => Storage.getUserCollection(currentUser.id).filter(game => game.status === 'Wishlist');
+    const isPlayable = (game) => game.status === 'Wishlist' && isReleased(game);
+    const wishlist = () => Storage.getUserCollection(currentUser.id).filter(isPlayable);
 
     render();
+    refreshReleases(currentUser.id).then(isChanged => { if (isChanged) render(); });
 
-    resumeEl.addEventListener('click', (e) => {
-        const button = e.target.closest('[data-set-status]');
-        if (button) setStatus(button.dataset.id, button.dataset.setStatus);
-    });
+    for (const element of [resumeEl, releasesEl]) {
+        element.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-set-status]');
+            if (button) setStatus(button.dataset.id, button.dataset.setStatus);
+        });
+    }
     pickBtn.addEventListener('click', () => GamePicker.open(wishlist(), game => setStatus(game.id, 'Playing')));
     document.getElementById('btn-goal').addEventListener('click', () => GoalCard.edit(currentUser.id, render));
 
@@ -61,6 +69,7 @@ function start() {
 
         pickBtn.hidden = wishlist().length === 0;
         renderResume(games);
+        renderReleases(games);
         GoalCard.render(goalEl, currentUser.id, games);
         renderBays(games);
         recentEl.replaceChildren(...games.slice(0, 6).map(game => GameCard.render(game, actions)));
@@ -74,7 +83,7 @@ function start() {
             games.length ? 'Lanjutkan bermain' : `Selamat datang, ${currentUser.username}`;
 
         if (!current) {
-            resumeEl.innerHTML = games.length === 0 ? emptyCollection() : pickNext(games.filter(game => game.status === 'Wishlist'));
+            resumeEl.innerHTML = games.length === 0 ? emptyCollection() : pickNext(games.filter(isPlayable));
             return;
         }
 
@@ -105,9 +114,25 @@ function start() {
         return hours ? `${since}, ${formatHours(hours)}` : since;
     }
 
-    function miniItem(game, action = '') {
+    function renderReleases(games) {
+        const { list, undated } = releaseSchedule(games);
+        document.getElementById('release-section').hidden = list.length === 0;
+        releasesEl.innerHTML = list.slice(0, MAX_RELEASES).map(({ game, days }) => miniItem(game,
+            days > 0 ? '' : startButton(game),
+            `<small><strong>${countdownText(days)}</strong>${days > 0 ? ` ${formatDate(game.releaseDate)}` : ''}</small>`)).join('');
+        document.getElementById('release-note').textContent = [
+            list.length > MAX_RELEASES && `${list.length - MAX_RELEASES} game lain menyusul.`,
+            undated.length && `${undated.length} game di wishlist belum punya tanggal rilis.`
+        ].filter(Boolean).join(' ');
+    }
+
+    function startButton(game) {
+        return `<button type="button" class="btn btn-small" data-set-status="Playing" data-id="${esc(game.id)}">${icon('play')}Mulai</button>`;
+    }
+
+    function miniItem(game, action = '', note = '') {
         return `<li class="mini">
-            <a href="detail.html?id=${encodeURIComponent(game.id)}">${art('', game.coverImage, 420)}<span>${esc(game.title)}</span></a>
+            <a href="detail.html?id=${encodeURIComponent(game.id)}">${art('', game.coverImage, 420)}<span class="mini-text"><span>${esc(game.title)}</span>${note}</span></a>
             ${action}
         </li>`;
     }
@@ -126,7 +151,7 @@ function start() {
         return `
             <p class="pick-lead">Belum ada yang sedang dimainkan. Ambil satu dari wishlist?</p>
             <ul class="mini-list">
-                ${wishlist.slice(0, 4).map(game => miniItem(game, `<button type="button" class="btn btn-small" data-set-status="Playing" data-id="${esc(game.id)}">${icon('play')}Mulai</button>`)).join('')}
+                ${wishlist.slice(0, 4).map(game => miniItem(game, startButton(game))).join('')}
             </ul>`;
     }
 
