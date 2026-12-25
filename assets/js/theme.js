@@ -1,33 +1,26 @@
 /* assets/js/theme.js */
 import { Storage } from './storage.js';
 
+const GLOBAL_KEY = 'gamevault_global_settings';
+
 export const Theme = {
     init(userId) {
-        let theme = 'dark'; // default
-        if (userId) {
-            const settings = Storage.getSettings(userId);
-            theme = settings.theme || 'dark';
-        } else {
-            // Check global / generic theme setting
-            const settings = JSON.parse(localStorage.getItem('gamevault_global_settings')) || { theme: 'dark' };
-            theme = settings.theme || 'dark';
-        }
-        this.setTheme(theme, userId);
+        const global = JSON.parse(localStorage.getItem(GLOBAL_KEY)) || {};
+        const theme = (userId && Storage.getSettings(userId).theme) || global.theme || 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
     },
 
-    setTheme(theme, userId) {
-        document.documentElement.setAttribute('data-theme', theme);
-        if (userId) {
-            Storage.saveSettings(userId, { theme });
-        } else {
-            localStorage.setItem('gamevault_global_settings', JSON.stringify({ theme }));
-        }
+    current() {
+        return document.documentElement.getAttribute('data-theme') || 'dark';
     },
 
     toggleTheme(userId) {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        this.setTheme(newTheme, userId);
-        return newTheme;
+        const theme = this.current() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        // Disimpan juga secara global supaya halaman masuk mengikuti pilihan terakhir
+        localStorage.setItem(GLOBAL_KEY, JSON.stringify({ theme }));
+        if (userId) Storage.saveSettings(userId, { theme });
+        document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
+        return theme;
     }
 };

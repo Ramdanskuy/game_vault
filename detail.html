@@ -2,254 +2,67 @@
 <html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Detail Game - GameVault</title>
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+    <link rel="stylesheet" href="assets/css/reset.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
     <link rel="stylesheet" href="assets/css/global.css">
+    <link rel="stylesheet" href="assets/css/shelf.css">
     <link rel="stylesheet" href="assets/css/forms.css">
-    <link rel="stylesheet" href="assets/css/responsive.css">
-    <script src="https://unpkg.com/feather-icons"></script>
-    <style>
-        .detail-grid {
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 40px;
-            margin-top: 20px;
-        }
-        .detail-sidebar {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        .detail-cover {
-            width: 100%;
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--border-color);
-            box-shadow: var(--shadow-lg);
-            aspect-ratio: 3/4;
-            object-fit: cover;
-            background-color: var(--bg-surface);
-        }
-        .detail-panel {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            padding: 24px;
-        }
-        .detail-title {
-            font-size: 2.2rem;
-            font-weight: 800;
-            margin-bottom: 10px;
-        }
-        .detail-meta-list {
-            margin-bottom: 25px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-        .detail-section {
-            margin-bottom: 30px;
-        }
-        .detail-section h3 {
-            font-size: 1.25rem;
-            margin-bottom: 15px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .detail-info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        .info-item {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-        .info-label {
-            font-size: 0.8rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            color: var(--text-muted);
-        }
-        .info-value {
-            font-size: 0.95rem;
-        }
-        .notes-box {
-            background-color: var(--bg-app);
-            padding: 16px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-color);
-            font-style: italic;
-            white-space: pre-wrap;
-        }
-    </style>
-</head>
-<body data-page-title="Detail Game">
-    <div class="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="app-sidebar"></aside>
-
-        <!-- Navbar/Header -->
-        <header class="app-header"></header>
-
-        <!-- Main Content -->
-        <main class="app-main">
-            <!-- Back button -->
-            <a href="library.html" class="btn btn-secondary mb-20" style="width:fit-content;padding:8px 14px;">
-                <i data-feather="arrow-left"></i>
-                <span>Kembali ke Perpustakaan</span>
-            </a>
-
-            <!-- Loading Spinner -->
-            <div id="detail-loading" style="text-align: center; padding: 80px 20px;">
-                <div style="width: 50px; height: 50px; border: 4px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px auto;"></div>
-                <p class="text-muted">Memuat detail game...</p>
-            </div>
-
-            <!-- Detail Content (hidden until loaded) -->
-            <div class="detail-grid" id="detail-content" style="display: none;">
-                <!-- Left Column: Personal info & actions -->
-                <div class="detail-sidebar">
-                    <img class="detail-cover" id="detail-game-cover" src="" alt="Game cover">
-                    
-                    <div class="detail-panel">
-                        <h3 style="font-size: 1.1rem; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">Ulasanku</h3>
-                        <div class="form-group">
-                            <label>Status</label>
-                            <div style="margin-top: 5px;">
-                                <span id="detail-game-status" class="badge">Playing</span>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Rating</label>
-                            <div id="detail-game-rating" style="margin-top: 5px;"></div>
-                        </div>
-                        <div class="form-group">
-                            <label>Favorite</label>
-                            <div id="detail-game-favorite" style="margin-top: 5px; font-weight: 500;">Tidak</div>
-                        </div>
-                        
-                        <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px;border-top:1px solid var(--border-color);padding-top:20px;">
-                            <button class="btn btn-primary" id="btn-edit-details" style="width:100%;">
-                                <i data-feather="edit-2"></i>
-                                <span>Sunting Ulasan</span>
-                            </button>
-                            <button class="btn btn-danger" id="btn-delete-details" style="width:100%;">
-                                <i data-feather="trash-2"></i>
-                                <span>Hapus Game</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Column: API Game Information -->
-                <div style="display: flex; flex-direction: column; gap: 30px;">
-                    <div class="detail-panel">
-                        <h1 class="detail-title" id="detail-game-title">Game Title</h1>
-                        
-                        <div class="detail-meta-list">
-                            <span class="badge badge-completed" id="detail-game-release">Tanggal Rilis</span>
-                        </div>
-
-                        <!-- Description Section -->
-                        <div class="detail-section">
-                            <h3>Tentang Game</h3>
-                            <p id="detail-game-desc" style="line-height: 1.7; color: var(--text-muted);">Deskripsi tidak tersedia.</p>
-                        </div>
-
-                        <!-- Info Details Grid -->
-                        <div class="detail-info-grid">
-                            <div class="info-item">
-                                <span class="info-label">Pengembang</span>
-                                <span class="info-value" id="detail-game-dev">N/A</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Penerbit</span>
-                                <span class="info-value" id="detail-game-pub">N/A</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Genre</span>
-                                <span class="info-value" id="detail-game-genres">N/A</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Platform</span>
-                                <span class="info-value" id="detail-game-platforms">N/A</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Personal Notes Panel -->
-                    <div class="detail-panel">
-                        <h3 style="font-size: 1.25rem; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">My Personal Notes</h3>
-                        <div id="detail-game-notes" class="notes-box">Belum ada catatan. Klik "Sunting Ulasan" untuk menambahkan catatan.</div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-
-    <!-- Edit Game Details Modal Template -->
-    <div id="edit-details-modal-overlay" class="modal-overlay">
-        <div class="modal-box">
-            <div class="modal-header">
-                <span class="modal-title">Sunting Info Koleksi Game</span>
-                <button class="modal-close-btn" id="btn-close-edit-details" aria-label="Close edit modal">
-                    <svg style="width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <form id="edit-details-form" style="margin: 0;">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="edit-status">Status</label>
-                        <select id="edit-status" class="form-control" required>
-                            <option value="Playing">Playing</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Wishlist">Wishlist</option>
-                            <option value="Dropped">Dropped</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-rating">Your Personal Rating</label>
-                        <select id="edit-rating" class="form-control" required>
-                            <option value="0">Unrated</option>
-                            <option value="1">1 Star - Terrible</option>
-                            <option value="2">2 Stars - Poor</option>
-                            <option value="3">3 Stars - Average</option>
-                            <option value="4">4 Stars - Very Good</option>
-                            <option value="5">5 Stars - Masterpiece</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="checkbox-group">
-                            <input type="checkbox" id="edit-favorite">
-                            <span>Tandai sebagai Favorit</span>
-                        </label>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-notes">Catatan / Ulasan</label>
-                        <textarea id="edit-notes" class="form-control" placeholder="Tuliskan pendapat Anda tentang game ini..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" id="btn-cancel-edit-details">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Spinner animation styling -->
-    <style>
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-    </style>
-
-    <!-- Main scripts initialization -->
-    <script>feather.replace({'stroke-width': 2});</script>
+    <link rel="stylesheet" href="assets/css/detail.css">
+    <script src="assets/js/theme-boot.js"></script>
     <script type="module" src="assets/js/app.js"></script>
-    <script type="module" src="assets/js/modules/detail.js"></script>
+    <script type="module" src="assets/js/modules/detail.js" blocking="render"></script>
+</head>
+<body>
+    <header class="topbar"></header>
+
+    <main class="page" id="main">
+        <a class="back-link" href="library.html"><span data-icon="arrow-left"></span>Kembali ke rak</a>
+
+        <div id="detail" hidden>
+            <div class="detail-top">
+                <div class="stand"><div class="case-front" id="detail-case"></div></div>
+                <div class="detail-main">
+                    <h1 id="detail-title"></h1>
+                    <p class="detail-meta" id="detail-meta"></p>
+                    <form id="detail-form">
+                        <div id="detail-status"></div>
+                        <div id="detail-rating"></div>
+                        <label class="check">
+                            <input type="checkbox" name="favorite">
+                            <span>Favorit</span>
+                        </label>
+                    </form>
+                </div>
+            </div>
+
+            <div class="detail-columns">
+                <section aria-labelledby="notes-heading">
+                    <h2 id="notes-heading">Catatan saya</h2>
+                    <form id="notes-form" class="field">
+                        <textarea name="notes" rows="7" aria-labelledby="notes-heading" placeholder="Kesan, progres terakhir, atau hal yang mau diingat"></textarea>
+                        <button type="submit" class="btn btn-primary" disabled>Simpan catatan</button>
+                    </form>
+                    <button type="button" class="btn btn-quiet-danger" id="btn-delete"><span data-icon="trash"></span>Hapus dari rak</button>
+                </section>
+
+                <section aria-labelledby="about-heading">
+                    <h2 id="about-heading">Tentang game</h2>
+                    <div id="detail-desc" class="detail-desc"></div>
+                    <dl class="facts" id="detail-facts"></dl>
+                </section>
+            </div>
+
+            <section class="section" id="shots-section" aria-labelledby="shots-heading" hidden>
+                <h2 id="shots-heading">Screenshot</h2>
+                <ul class="shots" id="detail-shots" tabindex="0" aria-label="Daftar screenshot, geser ke samping"></ul>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

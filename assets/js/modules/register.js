@@ -2,89 +2,29 @@
 import { Auth } from '../auth.js';
 import { Validation } from '../validation.js';
 import { Toast } from '../components/toast.js';
+import { setupAuthForm } from './authPage.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    const registerForm = document.getElementById('register-form');
-    if (!registerForm) return;
+const form = document.getElementById('register-form');
+const username = document.getElementById('username');
+const email = document.getElementById('email');
+const password = document.getElementById('password');
+const confirm = document.getElementById('confirm-password');
 
-    const usernameInput = document.getElementById('username');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const confirmPasswordInput = document.getElementById('confirm-password');
-
-    registerForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-
-        const username = usernameInput.value;
-        const email = emailInput.value;
-        const password = passwordInput.value;
-        const confirmPassword = confirmPasswordInput.value;
-
-        // Reset errors
-        resetErrors();
-
-        // Validate fields
-        let hasError = false;
-
-        const usernameErr = Validation.validateUsername(username);
-        if (usernameErr) {
-            showError('group-username', usernameErr);
-            hasError = true;
-        }
-
-        const emailErr = Validation.validateEmail(email);
-        if (emailErr) {
-            showError('group-email', emailErr);
-            hasError = true;
-        } else if (Validation.checkEmailExists(email)) {
-            showError('group-email', 'Email ini sudah terdaftar.');
-            hasError = true;
-        }
-
-        const passwordErr = Validation.validatePassword(password);
-        if (passwordErr) {
-            showError('group-password', passwordErr);
-            hasError = true;
-        }
-
-        const confirmPasswordErr = Validation.validateConfirmPassword(password, confirmPassword);
-        if (confirmPasswordErr) {
-            showError('group-confirm-password', confirmPasswordErr);
-            hasError = true;
-        }
-
-        if (hasError) return;
-
-        // Register user
+setupAuthForm(form,
+    () => [
+        [username, Validation.validateUsername(username.value)],
+        [email, Validation.validateEmail(email.value.trim())
+            || (Validation.checkEmailExists(email.value.trim()) && 'Email ini sudah terdaftar.')],
+        [password, Validation.validatePassword(password.value)],
+        [confirm, Validation.validateConfirmPassword(password.value, confirm.value)]
+    ],
+    () => {
         try {
-            Auth.register(username, email, password);
-            Toast.success('Akun berhasil dibuat!');
-            
-            // Automatically log in the user
-            Auth.login(email, password);
-
-            setTimeout(() => {
-                window.location.href = 'index.html';
-            }, 1000);
+            Auth.register(username.value, email.value, password.value);
+            Auth.login(email.value, password.value);
+            window.location.href = 'index.html';
         } catch (error) {
-            Toast.error('Pendaftaran gagal. Silakan coba lagi.');
             console.error(error);
+            Toast.error('Akun gagal dibuat karena penyimpanan browser penuh atau diblokir.');
         }
     });
-
-    function showError(groupId, message) {
-        const group = document.getElementById(groupId);
-        if (group) {
-            group.classList.add('has-error');
-            const errorMsg = group.querySelector('.form-error-msg');
-            if (errorMsg) {
-                errorMsg.textContent = message;
-            }
-        }
-    }
-
-    function resetErrors() {
-        const groups = document.querySelectorAll('.form-group');
-        groups.forEach(g => g.classList.remove('has-error'));
-    }
-});

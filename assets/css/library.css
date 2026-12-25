@@ -1,233 +1,136 @@
-/* assets/css/library.css */
-/* Controls panel */
-.controls-panel {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    padding: 20px;
-    margin-bottom: 30px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.search-box {
-    position: relative;
-    flex: 1;
-    min-width: 250px;
-}
-
-.search-box input {
-    width: 100%;
-    padding: 10px 16px 10px 40px;
-    border-radius: var(--radius-md);
-    background-color: var(--bg-app);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    outline: none;
-    transition: all var(--transition-fast);
-}
-
-.search-box input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-light);
-}
-
-.search-box .search-icon,
-.search-box .search-icon svg {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    pointer-events: none;
-    width: 16px;
-    height: 16px;
-}
-
-.filters-box {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.filter-select {
-    padding: 10px 35px 10px 16px;
-    border-radius: var(--radius-md);
-    background-color: var(--bg-app);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    outline: none;
-    font-size: 0.9rem;
-    cursor: pointer;
-    min-width: 140px;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 14px;
-}
-
-[data-theme="light"] .filter-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-}
-
-/* Grid layout */
-.games-grid {
+/* assets/css/library.css — saringan rak dan halaman tambah game */
+.toolbar {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 24px;
+    gap: var(--s4);
+    margin-bottom: var(--s6);
 }
 
-/* Game Card */
-.game-card {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    transition: all var(--transition-normal);
-    position: relative;
+.status-tabs {
     display: flex;
-    flex-direction: column;
-    height: 100%;
-    box-shadow: var(--shadow-sm);
+    gap: var(--s5);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
 }
 
-.game-card:hover {
-    transform: translateY(-5px);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--primary);
-}
-
-.game-card-cover-wrapper {
-    position: relative;
-    aspect-ratio: 16/9;
-    overflow: hidden;
-    background-color: var(--bg-surface-hover);
-}
-
-.game-card-cover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform var(--transition-normal);
-}
-
-.game-card:hover .game-card-cover {
-    transform: scale(1.05);
-}
-
-.game-card-favorite-btn {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background-color: rgba(19, 26, 38, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-muted);
-    padding: 6px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    backdrop-filter: var(--glass-blur);
-    transition: all var(--transition-fast);
-    z-index: 10;
-}
-
-.game-card-favorite-btn:hover {
-    transform: scale(1.1);
-    color: var(--rating-star);
-}
-
-.game-card-favorite-btn.active {
-    color: var(--rating-star);
-    background-color: rgba(251, 191, 36, 0.15);
-    border-color: var(--rating-star);
-}
-
-.game-card-badge {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    z-index: 10;
-}
-
-.game-card-content {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.game-card-title {
-    font-size: 1.05rem;
-    font-weight: 600;
-    margin-bottom: 6px;
+.status-tabs button {
+    flex: none;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: none;
+    font-weight: 550;
+    color: var(--ink-2);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.game-card-genres {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-bottom: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.status-tabs button:hover { color: var(--ink); }
+.status-tabs button:focus-visible { outline-offset: -3px; }
+.status-tabs span { font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+.status-tabs [aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 700;
+    border-color: var(--accent);
 }
 
-.game-card-footer {
+[data-theme="light"] .status-tabs [aria-pressed="true"] { border-color: var(--ink); }
+
+.toolbar-row {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+}
+
+.toolbar .search { flex: 1 1 240px; }
+
+.toolbar-selects {
+    display: flex;
+    flex: 2 1 480px;
+    gap: var(--s3);
+}
+
+.toolbar-selects .input { flex: 1; min-width: 0; }
+
+.toolbar-toggles {
+    display: flex;
+    gap: var(--s3);
+}
+
+.toggle { position: relative; }
+.toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.toggle > span,
+.view-switch {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.toggle > span { gap: var(--s2); padding-inline: 14px; font-weight: 550; }
+.toggle:hover > span { background: var(--panel-2); }
+.toggle input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.toggle input:checked + span,
+.view-switch [aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--wall);
+}
+
+.toggle input:checked + span .icon { fill: currentColor; }
+
+.view-switch button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 44px;
+    border: 0;
+    background: none;
+}
+
+.view-switch button:focus-visible { outline-offset: -4px; }
+.view-switch [aria-pressed="true"]:focus-visible { outline-color: var(--accent); }
+
+/* ─── Tambah game ──────────────────────────────────────────── */
+.add-search {
+    display: flex;
+    gap: var(--s3);
+    max-width: 720px;
+    margin-bottom: var(--s6);
+}
+
+.add-head {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    margin-top: auto;
-    border-top: 1px solid var(--border-color);
-    padding-top: 12px;
+    gap: var(--s2) var(--s5);
+    margin-bottom: var(--s5);
 }
 
-.game-card-rating {
+.add-head .status-tabs { border-bottom: 0; }
+
+.pager {
     display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: 0.85rem;
-    font-weight: 600;
-}
-
-.game-card-rating svg {
-    color: var(--rating-star);
-}
-
-.game-card-actions {
-    display: flex;
-    gap: 6px;
-}
-
-/* Empty State */
-.empty-state {
+    justify-content: center;
+    gap: var(--s4);
+    margin-top: var(--s7);
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    padding: 60px 20px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    grid-column: 1 / -1;
 }
 
-.empty-state-icon {
-    font-size: 3rem;
-    color: var(--text-muted);
-    margin-bottom: 15px;
-}
+@media (max-width: 760px) {
+    .toolbar-selects {
+        flex-basis: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
 
-.empty-state-title {
-    font-size: 1.25rem;
-    margin-bottom: 8px;
-}
-
-.empty-state-desc {
-    color: var(--text-muted);
-    margin-bottom: 20px;
-    max-width: 400px;
-    margin-left: auto;
-    margin-right: auto;
+    .toolbar-selects .input:last-child { grid-column: 1 / -1; }
+    .toolbar-toggles { width: 100%; justify-content: space-between; }
+    .pager .btn { padding-inline: 12px; }
 }

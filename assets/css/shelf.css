@@ -1,0 +1,305 @@
+/* assets/css/shelf.css — rak, kotak game (.case), dan punggung kotak (.spine) */
+
+/* Papan rak digambar per game lalu menyambung lewat jarak kolom.
+   Game terakhir memanjangkan papan sampai ujung baris. */
+.shelf {
+    --gap: 28px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: var(--s7) var(--gap);
+    padding-top: 10px;
+    overflow-x: clip;
+}
+
+.shelf-single {
+    grid-template-rows: auto;
+}
+
+/* ─── Gambar game ──────────────────────────────────────────── */
+.art {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #30363b;
+    color: #f2f3f1;
+}
+
+.art-title {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: var(--s4);
+    font-size: 1.375rem;
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+}
+
+.art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ─── Kotak menghadap depan ────────────────────────────────── */
+.case {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.case-front {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 3 / 4;
+    border-radius: 3px 6px 0 0;
+    background: #111315;
+    box-shadow: var(--case-shadow);
+    transition: transform 0.3s var(--ease);
+}
+
+.case-front .art {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+}
+
+/* Engsel plastik di sisi kiri kotak */
+.case-front::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: 9px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 1px, rgba(0, 0, 0, 0.28) 1px 7px, rgba(255, 255, 255, 0.16) 7px 8px, transparent 8px);
+    pointer-events: none;
+}
+
+.case-band {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 30px;
+    padding-inline: 16px 10px;
+    border-radius: 3px 6px 0 0;
+    background: #111315;
+    color: #f2f3f1;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
+}
+
+.case-band .icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+}
+
+.case-band[data-status="Playing"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* Papan rak */
+.case-label {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 24px;
+}
+
+.case-label::before,
+.spine::after,
+.bay-shelf::after,
+.stand::after {
+    content: '';
+    position: absolute;
+    height: 12px;
+    background: var(--ledge-front);
+    border-top: 3px solid var(--ledge-top);
+    box-shadow: 0 8px 10px -6px var(--ledge-shadow);
+}
+
+.case-label::before {
+    top: 0;
+    left: calc(var(--gap) * -1);
+    right: calc(var(--gap) * -1);
+}
+
+.shelf > :last-child .case-label::before {
+    right: -100vw;
+}
+
+.case-label h3 {
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.case-genres {
+    margin-top: 2px;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.case-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    min-height: 40px;
+    margin-top: auto;
+    padding-top: var(--s1);
+}
+
+.case-actions {
+    display: flex;
+    margin-right: -10px;
+}
+
+.case-actions .icon-btn {
+    width: 36px;
+    height: 40px;
+}
+
+.case-actions [aria-pressed="true"] { color: var(--ink); }
+.case-actions [data-act="delete"]:hover { color: var(--danger-ink); }
+
+.score {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.score .icon { width: 15px; height: 15px; color: var(--accent); }
+[data-theme="light"] .score .icon { stroke: var(--ink); stroke-width: 1.4; }
+.score small { font-size: 0.8125rem; font-weight: 500; color: var(--ink-2); margin-left: -4px; }
+.score.is-empty, .score.is-empty .icon { color: var(--ink-2); }
+[data-theme="light"] .score.is-empty .icon { stroke: currentColor; }
+
+/* ─── Punggung kotak ───────────────────────────────────────── */
+.spines {
+    display: flex;
+    gap: 3px;
+}
+
+.spine a {
+    position: relative;
+    display: block;
+    width: 46px;
+    height: 264px;
+    border-radius: 2px 2px 0 0;
+    overflow: hidden;
+    box-shadow: var(--case-shadow);
+    transition: width 0.35s var(--ease), transform 0.35s var(--ease);
+}
+
+.spine a .art { position: absolute; inset: 0; }
+
+/* Lapisan gelap menjaga judul tetap terbaca di atas gambar apa pun */
+.spine a .art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 16, 18, 0.62);
+    box-shadow: inset 1px 0 rgba(255, 255, 255, 0.22), inset -1px 0 rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s;
+}
+
+.spine-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 46px;
+    height: 100%;
+    padding-inline: 14px;
+    writing-mode: vertical-rl;
+    line-height: 46px;
+    font-size: 1.0625rem;
+    font-weight: 750;
+    font-stretch: 72%;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 0.2s;
+}
+
+/* Library dalam tampilan punggung: rak bersambung per baris */
+.shelf-spines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 44px 3px;
+    padding-top: 14px;
+    overflow-x: clip;
+}
+
+.shelf-spines .spine { position: relative; }
+
+.spine::after {
+    top: 100%;
+    left: 0;
+    right: -3px;
+}
+
+.shelf-spines .spine:last-child::after { right: -100vw; }
+.bay .spine::after { content: none; }
+
+@media (hover: hover) {
+    .case-front:hover { transform: translateY(-8px); }
+
+    .spine a:hover { width: 150px; transform: translateY(-8px); }
+    .spine a:hover .art::after { opacity: 0; }
+    .spine a:hover .spine-title { background: rgba(14, 16, 18, 0.78); }
+}
+
+.spine a:focus-visible {
+    width: 150px;
+    outline-offset: -3px;
+}
+
+/* ─── Kerangka saat memuat ─────────────────────────────────── */
+.case.is-loading .case-front { background: var(--panel); box-shadow: none; }
+
+.case.is-loading .case-label h3,
+.case.is-loading .case-label p {
+    height: 14px;
+    width: 80%;
+    border-radius: 3px;
+    background: var(--panel-2);
+}
+
+.case.is-loading .case-label p { width: 50%; margin-top: 10px; }
+.case.is-loading { animation: loading 1.4s ease-in-out infinite alternate; }
+@keyframes loading { to { opacity: 0.55; } }
+
+@media (max-width: 760px) {
+    .shelf {
+        --gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+        gap: var(--s6) var(--gap);
+    }
+
+    .case-actions .icon-btn { width: 34px; height: 44px; }
+    .case-actions { margin-right: -8px; }
+}

@@ -1,70 +1,68 @@
-/* assets/css/variables.css */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
-
+/* assets/css/variables.css
+   Dinding netral, satu aksen: kuning stiker harga di toko game. */
 :root {
-    --font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    
-    /* Shared colors */
-    --primary: #7C3AED;
-    --primary-hover: #6D28D9;
-    --primary-light: rgba(124, 58, 237, 0.15);
-    
-    --secondary: #4F46E5;
-    --secondary-hover: #4338CA;
-    --secondary-light: rgba(79, 70, 229, 0.15);
+    --font: 'Archivo', 'Segoe UI', system-ui, sans-serif;
 
-    --success: #10B981;
-    --success-light: rgba(16, 185, 129, 0.15);
-    --warning: #F59E0B;
-    --warning-light: rgba(245, 158, 11, 0.15);
-    --error: #EF4444;
-    --error-light: rgba(239, 68, 68, 0.15);
-    --info: #3B82F6;
-    --info-light: rgba(59, 130, 246, 0.15);
-    
-    --rating-star: #FBBF24;
+    --wall: #1c1f22;
+    --panel: #272b2f;
+    --panel-2: #33383d;
+    --ink: #f2f3f1;
+    --ink-2: #b7bdc1;
+    --line: #42484e;
+    --field-line: #7b848b;
 
-    /* Theme-specific (default to Dark mode as requested) */
-    --bg-app: #080A10;
-    --bg-surface: #0F1322;
-    --bg-surface-hover: #171D32;
-    --bg-surface-active: #212946;
-    --text-main: #F3F4F6;
-    --text-muted: #8E9BAE;
-    --border-color: #171C2F;
-    
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
-    
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-full: 9999px;
-    
-    --transition-fast: 0.15s ease;
-    --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    
-    --glass-bg: rgba(15, 19, 34, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.03);
-    --glass-blur: blur(12px);
+    --ledge-top: #6a7279;
+    --ledge-front: #3f454b;
+    --ledge-shadow: rgba(0, 0, 0, 0.35);
+
+    --accent: #f6c919;
+    --accent-hover: #ffdb4d;
+    --accent-ink: #1b1a10;
+    --focus: #f6c919;
+
+    --danger: #c5352b;
+    --danger-hover: #ab2a21;
+    --danger-ink: #ff9d92;
+
+    --case-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.6);
+    --pop-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.6);
+
+    --s1: 4px;
+    --s2: 8px;
+    --s3: 12px;
+    --s4: 16px;
+    --s5: 24px;
+    --s6: 32px;
+    --s7: 48px;
+    --s8: 72px;
+
+    --radius: 5px;
+    --radius-l: 8px;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --topbar: 64px;
+
+    color-scheme: dark;
 }
 
-/* Light Theme Variables */
 [data-theme="light"] {
-    --bg-app: #F3F4F6;
-    --bg-surface: #FFFFFF;
-    --bg-surface-hover: #F9FAFB;
-    --bg-surface-active: #E5E7EB;
-    --text-main: #111827;
-    --text-muted: #4B5563;
-    --border-color: #E5E7EB;
-    
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
-    
-    --glass-bg: rgba(255, 255, 255, 0.7);
-    --glass-border: rgba(0, 0, 0, 0.05);
-    --glass-blur: blur(12px);
+    --wall: #e3e7e9;
+    --panel: #f7f8f8;
+    --panel-2: #d3d9dc;
+    --ink: #181b1d;
+    --ink-2: #4a5257;
+    --line: #c0c8cc;
+    --field-line: #747e84;
+
+    --ledge-top: #ffffff;
+    --ledge-front: #c5cdd1;
+    --ledge-shadow: rgba(40, 55, 65, 0.22);
+
+    --focus: #181b1d;
+    --danger-ink: #a5261c;
+
+    --case-shadow: 0 10px 16px -8px rgba(30, 42, 50, 0.45);
+    --pop-shadow: 0 24px 60px -12px rgba(30, 42, 50, 0.4);
+
+    color-scheme: light;
 }

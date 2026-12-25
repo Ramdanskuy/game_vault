@@ -28,7 +28,7 @@ export const Auth = {
             Storage.setCurrentUser(sessionUser);
             return { success: true, user: sessionUser };
         }
-        return { success: false, message: 'Invalid email or password.' };
+        return { success: false, message: 'Email atau kata sandi salah.' };
     },
 
     logout() {

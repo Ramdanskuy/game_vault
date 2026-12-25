@@ -1,223 +1,65 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account - GameVault</title>
-    <meta name="description" content="Create your free GameVault account and start building your ultimate personal game collection today.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Daftar - GameVault</title>
+    <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+    <link rel="stylesheet" href="assets/css/reset.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
     <link rel="stylesheet" href="assets/css/global.css">
-    <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/shelf.css">
     <link rel="stylesheet" href="assets/css/forms.css">
-    <link rel="stylesheet" href="assets/css/responsive.css">
-    <script src="https://unpkg.com/feather-icons"></script>
-</head>
-<body>
-    <div class="auth-wrapper-split">
-
-            <!-- Left Hero Section (Dynamic RAWG Rotation) -->
-            <div class="auth-hero-banner" aria-label="Featured game showcase">
-
-                <!-- Skeleton Loader (shown while loading) -->
-                <div class="auth-hero-skeleton" id="auth-hero-skeleton">
-                    <div class="skeleton-shimmer" style="width: 130px; height: 24px; border-radius:8px;"></div>
-                    <div style="display:flex; flex-direction:column; gap:14px; margin:auto 0; max-width:480px;">
-                        <div class="skeleton-shimmer" style="width:90px; height:14px; border-radius:4px;"></div>
-                        <div class="skeleton-shimmer" style="width:100%; height:72px; border-radius:10px;"></div>
-                        <div class="skeleton-shimmer" style="width:80%; height:28px; border-radius:8px;"></div>
-                        <div class="skeleton-shimmer" style="width:60%; height:18px; border-radius:6px;"></div>
-                    </div>
-                    <div class="skeleton-shimmer" style="width:100%; height:80px; border-radius:12px;"></div>
-                </div>
-
-                <!-- Background Image Layer -->
-                <div class="auth-hero-bg" id="auth-bg" role="img" aria-label="Featured game background"></div>
-
-                <!-- Dark Gradient Overlay: Black → Transparent → Black -->
-                <div class="auth-hero-overlay" aria-hidden="true"></div>
-
-                <!-- Hero Content -->
-                <div class="auth-hero-content" id="auth-hero-dynamic-content" style="opacity: 0;">
-                    <!-- Logo -->
-                    <div class="auth-hero-logo">
-                        <i data-feather="shield"></i>
-                        <span>GameVault</span>
-                    </div>
-
-                    <!-- Main Headline -->
-                    <div class="auth-hero-main">
-                        <span class="auth-hero-badge">Personal Game Collection</span>
-                        <h1 class="auth-hero-title">Build Your Ultimate Game Library</h1>
-                        <p class="auth-hero-desc">Search thousands of games, organize your collection, rate your favorites, and keep your gaming library in one place.</p>
-                    </div>
-
-                    <!-- Current Featured Game Block -->
-                    <div class="auth-hero-featured">
-                        <div class="featured-label">Featured Game</div>
-                        <div class="featured-title" id="hero-game-name">Loading...</div>
-                        <div class="featured-meta">
-                            <span id="hero-game-genres">Genres</span>
-                            <span>•</span>
-                            <span id="hero-game-release">Year</span>
-                            <span class="featured-rating" id="hero-game-rating">☆☆☆☆☆</span>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Right Form Section (Registration Card) -->
-            <div class="auth-form-column">
-                <div class="auth-form-container">
-                    <div class="auth-card-glass">
-                        <div class="auth-form-header">
-                            <h2>Create Account</h2>
-                            <p>Join GameVault and start building your personal game collection.</p>
-                        </div>
-
-                        <form id="register-form" novalidate>
-                            <!-- Username -->
-                            <div class="form-group" id="group-username">
-                                <label for="username">Username</label>
-                                <div class="input-icon-wrapper">
-                                    <i data-feather="user"></i>
-                                    <input
-                                        type="text"
-                                        id="username"
-                                        class="form-control"
-                                        placeholder="gamer_nexus"
-                                        required
-                                        autocomplete="username"
-                                        aria-required="true"
-                                    >
-                                </div>
-                                <span class="form-error-msg">Username is required.</span>
-                            </div>
-
-                            <!-- Email -->
-                            <div class="form-group" id="group-email">
-                                <label for="email">Email Address</label>
-                                <div class="input-icon-wrapper">
-                                    <i data-feather="mail"></i>
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        class="form-control"
-                                        placeholder="commander@nebula.com"
-                                        required
-                                        autocomplete="email"
-                                        aria-required="true"
-                                    >
-                                </div>
-                                <span class="form-error-msg">Please enter a valid email address.</span>
-                            </div>
-
-                            <!-- Password -->
-                            <div class="form-group" id="group-password">
-                                <label for="password">Password</label>
-                                <div class="input-icon-wrapper">
-                                    <i data-feather="lock"></i>
-                                    <input
-                                        type="password"
-                                        id="password"
-                                        class="form-control"
-                                        placeholder="Min. 8 characters"
-                                        required
-                                        autocomplete="new-password"
-                                        aria-required="true"
-                                    >
-                                    <button
-                                        type="button"
-                                        class="btn-toggle-password"
-                                        data-target="password"
-                                        aria-label="Toggle password visibility"
-                                    >
-                                        <i data-feather="eye" style="position:static; transform:none; width:16px; height:16px;"></i>
-                                    </button>
-                                </div>
-                                <span class="form-error-msg">Password is required.</span>
-                            </div>
-
-                            <!-- Confirm Password -->
-                            <div class="form-group" id="group-confirm-password">
-                                <label for="confirm-password">Confirm Password</label>
-                                <div class="input-icon-wrapper">
-                                    <i data-feather="lock"></i>
-                                    <input
-                                        type="password"
-                                        id="confirm-password"
-                                        class="form-control"
-                                        placeholder="••••••••••••"
-                                        required
-                                        autocomplete="new-password"
-                                        aria-required="true"
-                                    >
-                                    <button
-                                        type="button"
-                                        class="btn-toggle-password"
-                                        data-target="confirm-password"
-                                        aria-label="Toggle confirm password visibility"
-                                    >
-                                        <i data-feather="eye" style="position:static; transform:none; width:16px; height:16px;"></i>
-                                    </button>
-                                </div>
-                                <span class="form-error-msg">Passwords do not match.</span>
-                            </div>
-
-                            <!-- Submit Button -->
-                            <button
-                                type="submit"
-                                class="btn btn-primary"
-                                style="width:100%; padding:13px; margin-top:12px; font-weight:700; border:none; display:flex; align-items:center; justify-content:center; gap:8px;"
-                            >
-                                <span>Create Account</span>
-                                <i data-feather="user-plus" style="width:16px; height:16px;"></i>
-                            </button>
-                        </form>
-
-                        <!-- Login Link -->
-                        <div style="text-align:center; margin-top:22px; font-size:0.85rem; color:var(--text-muted);">
-                            Already have an account? <a href="login.html" style="color:var(--primary); font-weight:700; text-decoration:none;">Sign In</a>
-                        </div>
-
-                        <!-- Footer Nav -->
-                        <div class="auth-form-footer-nav">
-                            <a href="#">Privacy</a>
-                            <a href="#">Terms</a>
-                            <a href="#">Support</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-    <script>
-        feather.replace();
-
-        // Toggle password visibility for all toggle buttons
-        document.querySelectorAll('.btn-toggle-password').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetId = btn.getAttribute('data-target');
-                const targetInput = document.getElementById(targetId);
-                if (!targetInput) return;
-
-                const type = targetInput.getAttribute('type') === 'password' ? 'text' : 'password';
-                targetInput.setAttribute('type', type);
-
-                const eyeIcon = btn.querySelector('i');
-                if (eyeIcon) {
-                    eyeIcon.setAttribute('data-feather', type === 'text' ? 'eye-off' : 'eye');
-                    feather.replace();
-                }
-            });
-        });
-    </script>
-
+    <link rel="stylesheet" href="assets/css/auth.css">
+    <script src="assets/js/theme-boot.js"></script>
     <script type="module" src="assets/js/app.js"></script>
-    <script type="module">
-        import { AuthHero } from './assets/js/modules/authHero.js';
-        AuthHero.init();
-    </script>
     <script type="module" src="assets/js/modules/register.js"></script>
+</head>
+<body class="auth">
+    <!-- Rak hias: diisi game terpopuler dari RAWG -->
+    <div class="auth-wall" id="auth-wall" aria-hidden="true"></div>
+
+    <main class="auth-panel" id="main">
+        <div class="auth-box">
+            <p class="brand" id="auth-brand">GameVault</p>
+            <h1>Mulai rak game kamu</h1>
+            <p class="muted auth-lead">Koleksi disimpan di browser ini, tanpa server.</p>
+
+            <form id="register-form" novalidate>
+                <div class="field">
+                    <label for="username">Nama pengguna</label>
+                    <input type="text" id="username" autocomplete="username" aria-describedby="username-error">
+                    <p class="field-error" id="username-error"></p>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" autocomplete="email" aria-describedby="email-error">
+                    <p class="field-error" id="email-error"></p>
+                </div>
+                <div class="field">
+                    <label for="password">Kata sandi <span class="field-hint">(minimal 6 karakter)</span></label>
+                    <div class="with-button">
+                        <input type="password" id="password" autocomplete="new-password" aria-describedby="password-error">
+                        <button type="button" class="icon-btn" data-reveal="password" aria-label="Tampilkan kata sandi" aria-pressed="false"><span data-icon="eye"></span></button>
+                    </div>
+                    <p class="field-error" id="password-error"></p>
+                </div>
+                <div class="field">
+                    <label for="confirm-password">Ulangi kata sandi</label>
+                    <div class="with-button">
+                        <input type="password" id="confirm-password" autocomplete="new-password" aria-describedby="confirm-password-error">
+                        <button type="button" class="icon-btn" data-reveal="confirm-password" aria-label="Tampilkan kata sandi" aria-pressed="false"><span data-icon="eye"></span></button>
+                    </div>
+                    <p class="field-error" id="confirm-password-error"></p>
+                </div>
+                <button type="submit" class="btn btn-primary auth-submit">Buat akun</button>
+            </form>
+
+            <p class="auth-alt">Sudah punya akun? <a class="text-link" href="login.html">Masuk</a></p>
+        </div>
+    </main>
 </body>
 </html>

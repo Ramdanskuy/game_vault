@@ -1,82 +1,38 @@
 /* assets/js/components/toast.js */
+import { icon } from '../icons.js';
+
+const ICONS = { success: 'check', error: 'alert', warning: 'alert', info: 'info' };
 
 let container = null;
 function getContainer() {
     if (!container) {
         container = document.createElement('div');
-        container.className = 'toast-container';
+        container.className = 'toasts';
+        container.setAttribute('role', 'status');
         document.body.appendChild(container);
     }
     return container;
 }
 
-/** Returns an SVG string using the Feather icon sprite approach */
-function featherIcon(name, color) {
-    // Use feather.icons if available (CDN loaded)
-    if (window.feather && window.feather.icons[name]) {
-        const svgString = window.feather.icons[name].toSvg({
-            width: 18, height: 18,
-            stroke: color,
-            'stroke-width': 2,
-            fill: 'none',
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round'
-        });
-        return svgString;
-    }
-    return '';
-}
-
 export const Toast = {
-    show(message, type = 'info', duration = 3000) {
-        const toastContainer = getContainer();
+    show(message, type = 'info', duration = 3500) {
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
-        
-        const iconMap = {
-            success: { name: 'check-circle', color: 'var(--success)' },
-            error:   { name: 'x-circle',     color: 'var(--error)' },
-            warning: { name: 'alert-triangle',color: 'var(--warning)' },
-            info:    { name: 'info',          color: 'var(--info)' }
-        };
-        const iconCfg = iconMap[type] || iconMap.info;
-        const iconHTML = featherIcon(iconCfg.name, iconCfg.color);
-        const closeHTML = featherIcon('x', 'currentColor');
+        toast.innerHTML = `${icon(ICONS[type] || 'info')}<p></p>
+            <button type="button" class="icon-btn" aria-label="Tutup pesan">${icon('x')}</button>`;
+        toast.querySelector('p').textContent = message;
+        getContainer().appendChild(toast);
 
-        toast.innerHTML = `
-            <div class="toast-icon" style="color:${iconCfg.color};">${iconHTML}</div>
-            <div class="toast-content">${message}</div>
-            <button class="toast-close" aria-label="Close">${closeHTML}</button>
-        `;
-
-        toastContainer.appendChild(toast);
-
-        // Animate in
-        setTimeout(() => toast.classList.add('show'), 50);
-
-        // Auto dismiss
-        const dismissTimeout = setTimeout(() => {
-            dismissToast(toast);
-        }, duration);
-
-        // Manual dismiss
-        toast.querySelector('.toast-close').addEventListener('click', () => {
-            clearTimeout(dismissTimeout);
-            dismissToast(toast);
+        const dismiss = () => toast.remove();
+        const timer = setTimeout(dismiss, duration);
+        toast.querySelector('button').addEventListener('click', () => {
+            clearTimeout(timer);
+            dismiss();
         });
     },
-    
+
     success(message, duration) { this.show(message, 'success', duration); },
     error(message, duration) { this.show(message, 'error', duration); },
     warning(message, duration) { this.show(message, 'warning', duration); },
     info(message, duration) { this.show(message, 'info', duration); }
 };
-
-function dismissToast(toast) {
-    toast.classList.remove('show');
-    toast.style.transform = 'translateY(-20px)';
-    toast.style.opacity = '0';
-    setTimeout(() => {
-        toast.remove();
-    }, 300);
-}

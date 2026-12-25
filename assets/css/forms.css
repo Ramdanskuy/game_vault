@@ -1,85 +1,208 @@
 /* assets/css/forms.css */
-.form-group {
-    margin-bottom: 20px;
+.field {
+    margin-bottom: var(--s5);
 }
 
-.form-group label {
+.field > label,
+.field > legend,
+.field-label {
     display: block;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    margin-bottom: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    font-weight: 600;
 }
 
-.form-control {
+.field-hint {
+    font-weight: 400;
+    color: var(--ink-2);
+}
+
+.input,
+.field input:not([type="radio"], [type="checkbox"]),
+.field textarea {
     width: 100%;
-    padding: 12px 16px;
-    font-size: 0.95rem;
-    background-color: var(--bg-app);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    color: var(--text-main);
-    transition: all var(--transition-fast);
-    outline: none;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    background: var(--wall);
+    transition: border-color 0.15s;
 }
 
-.form-control:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-light);
-    background-color: var(--bg-surface-hover);
-}
-
-.form-control::placeholder {
-    color: var(--text-muted);
-    opacity: 0.6;
-}
-
-.form-error-msg {
-    color: var(--error);
-    font-size: 0.8rem;
-    margin-top: 6px;
-    display: none;
-}
-
-.form-group.has-error .form-control {
-    border-color: var(--error);
-}
-
-.form-group.has-error .form-error-msg {
+.field textarea {
     display: block;
+    resize: vertical;
+    line-height: 1.5;
 }
 
-.checkbox-group {
+.input:hover,
+.field input:hover,
+.field textarea:hover { border-color: var(--ink-2); }
+
+.input:focus-visible,
+.field input:focus-visible,
+.field textarea:focus-visible {
+    outline-offset: -1px;
+    border-color: transparent;
+}
+
+::placeholder {
+    color: var(--ink-2);
+    opacity: 1;
+}
+
+.field-error {
+    display: none;
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    font-weight: 550;
+    color: var(--danger-ink);
+}
+
+.has-error .field-error { display: block; }
+.field.has-error input, .field.has-error textarea { border-color: var(--danger-ink); }
+
+select.input {
+    appearance: none;
+    padding-right: 40px;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7bdc1' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px;
+}
+
+[data-theme="light"] select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5257' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Kolom cari dengan ikon */
+.search {
+    position: relative;
+    flex: 1;
+}
+
+.search .icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--ink-2);
+    pointer-events: none;
+}
+
+.search .input { padding-left: 42px; }
+
+/* Input dengan tombol di dalam (lihat kata sandi) */
+.with-button { position: relative; }
+.with-button input { padding-right: 52px !important; }
+.with-button .icon-btn { position: absolute; right: 3px; top: 3px; }
+
+@media (max-width: 760px) {
+    .with-button .icon-btn { right: 1px; top: 1px; }
+}
+
+/* Pilihan status */
+.segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+}
+
+.segmented label {
+    position: relative;
+    flex: 1 1 auto;
+}
+
+.segmented input,
+.rating-input input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.segmented span {
     display: flex;
     align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding-inline: 12px;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    font-weight: 550;
+    transition: background-color 0.15s;
+}
+
+.segmented .icon { width: 15px; height: 15px; }
+.segmented label:hover span { background: var(--panel-2); }
+
+.segmented input:checked + span {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--wall);
+}
+
+.segmented input:focus-visible + span,
+.rating-input label:has(input:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+/* Bintang: semua bintang sebelum pilihan ikut terisi */
+.rating-input {
+    display: flex;
+    align-items: center;
+}
+
+.rating-input label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 44px;
+    border-radius: var(--radius);
+}
+
+.rating-none {
+    padding-inline: 12px;
+    margin-right: var(--s2);
+    font-weight: 550;
+    border: 1px solid var(--field-line);
+}
+
+.rating-none:has(input:checked) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--wall);
+}
+
+.rating-star .icon {
+    width: 28px;
+    height: 28px;
+    stroke-width: 1.5;
+    color: var(--field-line);
+    transition: transform 0.15s;
+}
+
+.rating-star:has(input:checked) .icon,
+.rating-star:has(~ .rating-star input:checked) .icon {
+    fill: var(--accent);
+    color: var(--accent);
+}
+
+[data-theme="light"] .rating-star:has(input:checked) .icon,
+[data-theme="light"] .rating-star:has(~ .rating-star input:checked) .icon { color: var(--ink); }
+
+.rating-star:hover .icon { transform: scale(1.15); }
+
+.check {
+    display: inline-flex;
+    align-items: center;
     gap: 10px;
-    cursor: pointer;
-    user-select: none;
+    min-height: 44px;
+    margin-bottom: var(--s4);
+    font-weight: 550;
 }
 
-.checkbox-group input[type="checkbox"] {
-    accent-color: var(--primary);
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-}
-
-select.form-control {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 16px center;
-    background-size: 16px;
-    padding-right: 40px;
-}
-
-[data-theme="light"] select.form-control {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
-}
-
-textarea.form-control {
-    resize: vertical;
-    min-height: 100px;
-}
+.check input { width: 20px; height: 20px; }
