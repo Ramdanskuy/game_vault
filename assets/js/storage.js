@@ -135,6 +135,13 @@ function initializeDummyData() {
 // Run dummy data seeding
 initializeDummyData();
 
+let onChange = () => {};
+
+/** callback dipanggil setiap data pengguna, koleksi, atau pengaturan disimpan */
+export function watchStorage(callback) {
+    onChange = callback;
+}
+
 export const Storage = {
     // Users
     getUsers() {
@@ -143,6 +150,7 @@ export const Storage = {
     
     saveUsers(users) {
         localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+        onChange();
     },
     
     addUser(user) {
@@ -176,6 +184,7 @@ export const Storage = {
     
     saveCollections(collections) {
         localStorage.setItem(KEYS.COLLECTIONS, JSON.stringify(collections));
+        onChange();
     },
     
     addGameToCollection(game) {
@@ -213,5 +222,11 @@ export const Storage = {
         const allSettings = JSON.parse(localStorage.getItem(KEYS.SETTINGS)) || {};
         allSettings[userId] = { ...allSettings[userId], ...userSettings };
         localStorage.setItem(KEYS.SETTINGS, JSON.stringify(allSettings));
+        onChange();
+    },
+
+    deleteSettings(userId) {
+        const { [userId]: removed, ...others } = JSON.parse(localStorage.getItem(KEYS.SETTINGS)) || {};
+        localStorage.setItem(KEYS.SETTINGS, JSON.stringify(others));
     }
 };

@@ -35,10 +35,12 @@ const FILES = [
     'assets/css/shelf.css',
     'assets/css/stats.css',
     'assets/css/variables.css',
+    'assets/js/account.js',
     'assets/js/api.js',
     'assets/js/app.js',
     'assets/js/auth.js',
     'assets/js/backup.js',
+    'assets/js/cloud.js',
     'assets/js/components/coverPreview.js',
     'assets/js/components/gameActions.js',
     'assets/js/components/gameCard.js',
@@ -65,6 +67,7 @@ const FILES = [
     'assets/js/stats.js',
     'assets/js/status.js',
     'assets/js/storage.js',
+    'assets/js/sync.js',
     'assets/js/theme-boot.js',
     'assets/js/theme.js',
     'assets/js/ui.js',
@@ -96,6 +99,7 @@ self.addEventListener('fetch', (event) => {
 async function saveApp() {
     const cache = await caches.open(APP_CACHE);
     await cache.addAll(FILES.map(file => new Request(file, { cache: 'reload' })));
+    await cache.add('assets/js/config.js').catch(() => {}); // boleh tidak ada, jadi tidak masuk FILES
     try {
         const css = await (await fetch(FONT_CSS)).text();
         await cache.addAll([FONT_CSS, ...css.match(/https:[^)]+/g)]);

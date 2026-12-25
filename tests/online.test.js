@@ -1,0 +1,213 @@
+import { useDevice } from './browser.js';
+import { createFirebase } from './firebase.js';
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { isOnlineUser, loginOnline, logoutOnline, moveOnline, registerOnline } from '../assets/js/account.js';
+import { Auth } from '../assets/js/auth.js';
+import { getSession, isCloudReady, setConfig } from '../assets/js/cloud.js';
+import { getGoals, saveGoals } from '../assets/js/goal.js';
+import { DEMO_USER, Storage } from '../assets/js/storage.js';
+import { hasPending, merge, sync } from '../assets/js/sync.js';
+
+const EMAIL = 'budi@contoh.com';
+const PASSWORD = 'rahasia1';
+let firebase;
+let uid;
+
+const add = (rawgId, fields = {}) => Storage.addGameToCollection({ id: `lokal-${rawgId}`, userId: uid, rawgId, title: `Game ${rawgId}`, status: 'Wishlist', rating: 0, hours: 0, favorite: false, notes: '', ...fields });
+const shelf = () => Storage.getUserCollection(uid);
+const game = (rawgId) => shelf().find(item => item.rawgId === rawgId);
+const edit = (rawgId, fields) => Storage.updateGameInCollection(game(rawgId).id, fields);
+const titles = () => shelf().map(item => item.title).sort();
+const on = async (device, action) => {
+    useDevice(device);
+    await action?.();
+    await sync(uid);
+};
+
+/** Akun dengan dua game, sudah terbuka di laptop dan HP */
+beforeEach(async () => {
+    firebase = createFirebase();
+    globalThis.fetch = firebase.fetch;
+    setConfig({ FIREBASE_API_KEY: 'k', FIREBASE_PROJECT_ID: 'tes' });
+    for (const device of ['hp', 'laptop']) {
+        useDevice(device);
+        localStorage.clear();
+    }
+    await registerOnline(' budi ', 'Budi@Contoh.com', PASSWORD);
+    uid = Auth.getCurrentUser().id;
+    await on('laptop', () => { add(1); add(2, { hours: 12.5, notes: 'seru' }); saveGoals(uid, { 2026: 5 }); });
+    useDevice('hp');
+    await loginOnline(EMAIL, PASSWORD);
+});
+
+test('rak, profil, dan target ikut terbuka di perangkat lain', () => {
+    assert.deepEqual(titles(), ['Game 1', 'Game 2']);
+    assert.deepEqual([game(2).hours, game(2).notes, game(2).favorite], [12.5, 'seru', false]);
+    assert.deepEqual(getGoals(uid), { 2026: 5 });
+    assert.equal(Auth.getCurrentUser().username, 'budi');
+    assert.equal(isOnlineUser(uid), true);
+});
+
+test('kata sandi tidak disimpan di browser maupun database', () => {
+    const saved = ['gamevault_users', 'gamevault_cloud', 'gamevault_sync', 'gamevault_currentUser'].map(key => localStorage.getItem(key)).join();
+    assert.doesNotMatch(saved + JSON.stringify([...firebase.docs]), new RegExp(PASSWORD));
+});
+
+test('ubah dan hapus sampai ke perangkat lain', async () => {
+    await on('hp', () => { edit(1, { status: 'Completed', rating: 4 }); Storage.deleteGameFromCollection(game(2).id); });
+    await on('laptop');
+    assert.deepEqual(titles(), ['Game 1']);
+    assert.deepEqual([game(1).status, game(1).rating, game(1).id], ['Completed', 4, 'lokal-1']);
+});
+
+test('perubahan saat offline dikirim setelah tersambung lagi', async () => {
+    firebase.online = false;
+    useDevice('hp');
+    add(3);
+    await assert.rejects(sync(uid), { code: 'OFFLINE' });
+    assert.equal(hasPending(uid), true);
+    firebase.online = true;
+    await on('hp');
+    assert.equal(hasPending(uid), false);
+    await on('laptop');
+    assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 3']);
+});
+
+test('isian berbeda dari game yang sama digabung', async () => {
+    useDevice('hp');
+    edit(1, { notes: 'dari hp' });
+    await on('laptop', () => edit(1, { rating: 5 }));
+    await on('hp');
+    await on('laptop');
+    assert.deepEqual([game(1).notes, game(1).rating], ['dari hp', 5]);
+});
+
+test('menghapus kalah dari catatan baru di perangkat lain', async () => {
+    useDevice('hp');
+    Storage.deleteGameFromCollection(game(1).id);
+    await on('laptop', () => edit(1, { notes: 'jangan hilang' }));
+    await on('hp');
+    assert.equal(game(1).notes, 'jangan hilang');
+});
+
+test('game yang sama ditambahkan di dua perangkat tidak dobel', async () => {
+    useDevice('hp');
+    add(7);
+    await on('laptop', () => add(7));
+    await on('hp');
+    await on('laptop');
+    assert.equal(shelf().filter(item => item.rawgId === 7).length, 1);
+});
+
+test('kiriman yang didahului perangkat lain diulang tanpa menimpa', async () => {
+    firebase.beforeCommit = async () => {
+        await on('laptop', () => add(8));
+        useDevice('hp');
+    };
+    await on('hp', () => add(9));
+    assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 8', 'Game 9']);
+    await on('laptop');
+    assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 8', 'Game 9']);
+});
+
+test('rak yang tidak berubah tidak dibaca ulang seluruhnya', async () => {
+    await on('hp');
+    const before = firebase.lists;
+    await on('hp');
+    assert.equal(firebase.lists, before);
+});
+
+test('rak besar dikirim dan dibaca bertahap', async () => {
+    await on('laptop', () => Storage.saveCollections([...Storage.getCollections(),
+        ...Array.from({ length: 900 }, (_, i) => ({ id: `b${i}`, userId: uid, rawgId: 1000 + i, title: `B${i}` }))]));
+    await on('hp');
+    assert.equal(shelf().length, 902);
+});
+
+test('database yang dikosongkan tidak menghapus rak lokal', async () => {
+    firebase.docs.clear();
+    await on('laptop');
+    assert.deepEqual(titles(), ['Game 1', 'Game 2']);
+    assert.equal(firebase.docs.size, 3);
+});
+
+test('keluar menghapus salinan di browser, kecuali ada yang belum terkirim', async () => {
+    await logoutOnline(uid);
+    assert.deepEqual([shelf().length, Auth.isLoggedIn(), getSession()], [0, false, null]);
+    assert.equal(Storage.getUsers().some(user => user.id === uid), false);
+
+    useDevice('laptop');
+    add(4);
+    firebase.online = false;
+    await logoutOnline(uid);
+    assert.equal(shelf().length, 3);
+    firebase.online = true;
+    await loginOnline(EMAIL, PASSWORD);
+    assert.equal(hasPending(uid), false);
+});
+
+test('kata sandi yang diganti mengakhiri sesi di perangkat lain tanpa menghapus rak', async () => {
+    firebase.users.get(EMAIL).generation++;
+    localStorage.setItem('gamevault_cloud', JSON.stringify({ ...getSession(), expiresAt: 0 }));
+    await assert.rejects(sync(uid), { code: 'SESSION_ENDED' });
+    assert.equal(shelf().length, 2);
+});
+
+test('token yang habis masa berlakunya diperbarui sendiri', async () => {
+    localStorage.setItem('gamevault_cloud', JSON.stringify({ ...getSession(), expiresAt: 0 }));
+    await on('hp');
+    assert.ok(getSession().expiresAt > Date.now());
+});
+
+test('gagal masuk tidak meninggalkan akun setengah jadi', async () => {
+    useDevice('baru');
+    localStorage.clear();
+    await assert.rejects(loginOnline(EMAIL, 'salah123'), { message: 'Email atau kata sandi salah.' });
+    assert.deepEqual([Storage.getUsers().length, getSession(), Auth.isLoggedIn()], [0, null, false]);
+    await assert.rejects(registerOnline('x', EMAIL, PASSWORD), { code: 'EMAIL_EXISTS' });
+});
+
+test('akun lokal dipindahkan beserta rak dan targetnya', async () => {
+    useDevice('lama');
+    localStorage.clear();
+    const local = Auth.register('siti', 'siti@contoh.com', 'lokal123');
+    Storage.addGameToCollection({ id: 's1', userId: local.id, rawgId: 50, title: 'S' });
+    Storage.addGameToCollection({ id: 'd1', userId: DEMO_USER.id, rawgId: 50, title: 'Demo' });
+    saveGoals(local.id, { 2026: 9 });
+    await moveOnline(local, PASSWORD);
+
+    const id = Auth.getCurrentUser().id;
+    assert.equal(isOnlineUser(id), true);
+    assert.deepEqual(Storage.getUserCollection(id).map(item => item.title), ['S']);
+    assert.equal(Storage.getUserCollection(DEMO_USER.id).length, 1);
+    assert.deepEqual([getGoals(id), getGoals(local.id)], [{ 2026: 9 }, {}]);
+    assert.equal('password' in Storage.getUsers().find(user => user.id === id), false);
+    assert.equal(hasPending(id), false);
+});
+
+test('akun lokal yang emailnya sudah online digabung', async () => {
+    useDevice('lama');
+    localStorage.clear();
+    const local = Auth.register('budi lama', EMAIL, 'lokal123');
+    Storage.addGameToCollection({ id: 's1', userId: local.id, rawgId: 60, title: 'Game 60' });
+    await moveOnline(local, PASSWORD);
+    assert.deepEqual(titles(), ['Game 1', 'Game 2', 'Game 60']);
+});
+
+test('data orang lain ditolak', async () => {
+    await assert.rejects(sync('uid99'), { code: 'PERMISSION_DENIED' });
+});
+
+test('aturan gabung satu data', () => {
+    const base = { a: 1, b: 1 };
+    assert.equal(merge(base, base, undefined), undefined);
+    assert.equal(merge(base, undefined, base), undefined);
+    assert.deepEqual(merge(base, { a: 2, b: 1 }, { a: 3, b: 4 }), { a: 2, b: 4 });
+    assert.deepEqual(merge({ a: 1, b: 1 }, { b: 1 }, { a: 1, b: 2 }), { b: 2 }); // isian yang dihapus tetap terhapus
+});
+
+test('tanpa pengaturan Firebase, akun online mati', async () => {
+    setConfig({});
+    assert.equal(await isCloudReady(), false);
+});

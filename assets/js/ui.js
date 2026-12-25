@@ -56,3 +56,24 @@ export function setFieldError(groupOrInput, message) {
 export function clearFieldErrors(form) {
     form.querySelectorAll('.field.has-error input, .field.has-error textarea').forEach(input => setFieldError(input, ''));
 }
+
+/** validate() mengembalikan daftar [input, pesanError]; onValid (boleh async) dipanggil bila semuanya lolos */
+export function setupForm(form, validate, onValid) {
+    const submit = form.querySelector('[type="submit"]');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFieldErrors(form);
+        const invalid = validate().filter(([, message]) => message);
+        invalid.forEach(([input, message]) => setFieldError(input, message));
+        if (invalid.length) {
+            invalid[0][0].focus();
+            return;
+        }
+        submit.disabled = true;
+        try {
+            await onValid();
+        } finally {
+            submit.disabled = false;
+        }
+    });
+}
