@@ -41,6 +41,7 @@
                 <div class="toolbar-selects">
                     <select class="input" name="genre" aria-label="Genre"></select>
                     <select class="input" name="platform" aria-label="Platform"></select>
+                    <select class="input" name="tag" aria-label="Koleksi" hidden></select>
                     <select class="input" name="sort" aria-label="Urutkan">
                         <option value="added">Terbaru ditambahkan</option>
                         <option value="title">Judul A–Z</option>
@@ -58,6 +59,11 @@
                         <button type="button" data-view="spines" title="Tampilkan punggung kotak" aria-label="Tampilkan punggung kotak"><span data-icon="spines"></span></button>
                     </div>
                 </div>
+            </div>
+            <div class="tag-manage" id="tag-manage" hidden>
+                <h2 id="tag-name"></h2>
+                <button type="button" class="btn btn-small" id="btn-tag-rename">Ganti nama</button>
+                <button type="button" class="btn btn-small" id="btn-tag-remove">Hapus koleksi</button>
             </div>
         </form>
 

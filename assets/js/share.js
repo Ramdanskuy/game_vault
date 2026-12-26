@@ -10,7 +10,7 @@ export const isShareId = (id) => /^[0-9a-f]{32}$/.test(id);
 
 export const shareUrl = (id) => new URL(`shared.html?id=${id}`, window.location.href).href;
 
-/** Hanya ini yang bisa dilihat orang lain. Email, bio, catatan, jam main, dan target sengaja tidak ikut. */
+/** Hanya ini yang bisa dilihat orang lain. Email, bio, catatan, koleksi, jam main, dan target sengaja tidak ikut. */
 export function toPublic({ username, avatarDataUrl }, games) {
     const newest = Object.values(games).sort((a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)));
     return {

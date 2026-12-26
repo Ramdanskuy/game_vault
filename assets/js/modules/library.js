@@ -3,9 +3,12 @@ import { Auth } from '../auth.js';
 import { Storage } from '../storage.js';
 import { STATUSES } from '../status.js';
 import { icon } from '../icons.js';
-import { esc, listOf } from '../ui.js';
+import { MAX_TAG_LENGTH, allTags, hasTag, joinTags, renameTag } from '../tags.js';
+import { esc, listOf, setFieldError } from '../ui.js';
 import { GameCard } from '../components/gameCard.js';
 import { createGameActions } from '../components/gameActions.js';
+import { Modal } from '../components/modal.js';
+import { Toast } from '../components/toast.js';
 
 const currentUser = Auth.getCurrentUser();
 if (currentUser) start();
@@ -51,18 +54,78 @@ function start() {
         render();
     });
 
+    document.getElementById('btn-tag-rename').addEventListener('click', editTag);
+    document.getElementById('btn-tag-remove').addEventListener('click', () => {
+        const tag = form.tag.value;
+        Modal.confirm({
+            title: 'Hapus koleksi?',
+            message: `Koleksi ${tag} dihapus. Semua gamenya tetap ada di rak.`,
+            confirmText: 'Hapus koleksi',
+            isDanger: true,
+            onConfirm: () => {
+                renameTag(currentUser.id, tag, '');
+                render();
+                Toast.success(`Koleksi ${tag} dihapus.`);
+            }
+        });
+    });
+
     render();
+
+    function editTag() {
+        const tag = form.tag.value;
+        const dialog = Modal.open({
+            title: 'Ganti nama koleksi',
+            body: `<form novalidate>
+                <div class="dialog-body">
+                    <div class="field">
+                        <label for="tag-input">Nama koleksi</label>
+                        <input id="tag-input" type="text" maxlength="${MAX_TAG_LENGTH}" value="${esc(tag)}" autocomplete="off" aria-describedby="tag-input-error">
+                        <p class="field-error" id="tag-input-error"></p>
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button type="button" class="btn" data-close>Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>`
+        });
+        const input = dialog.querySelector('#tag-input');
+        input.select();
+        dialog.querySelector('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            // Koma memisahkan nama koleksi, jadi tidak bisa menjadi bagian dari nama
+            const name = joinTags([input.value.replaceAll(',', ' ')], allTags(Storage.getUserCollection(currentUser.id)).filter(item => item !== tag));
+            if (!name) {
+                setFieldError(input, 'Isi nama koleksinya.');
+                input.focus();
+                return;
+            }
+            renameTag(currentUser.id, tag, name);
+            dialog.close();
+            render();
+            form.tag.value = name;
+            render();
+            Toast.success(`Koleksi ${tag} berganti nama menjadi ${name}.`);
+        });
+    }
 
     function render() {
         const collection = Storage.getUserCollection(currentUser.id);
         fillSelect(form.genre, 'Semua genre', collection.flatMap(game => listOf(game.genres)));
         fillSelect(form.platform, 'Semua platform', collection.flatMap(game => listOf(game.platforms)));
 
+        fillSelect(form.tag, 'Semua koleksi', allTags(collection));
+        form.tag.hidden = form.tag.options.length === 1;
+        document.getElementById('tag-manage').hidden = !form.tag.value;
+        document.getElementById('tag-name').textContent = form.tag.value;
+
         const query = form.q.value.trim().toLowerCase();
         const matches = collection.filter(game =>
             game.title.toLowerCase().includes(query)
             && (!form.genre.value || listOf(game.genres).includes(form.genre.value))
             && (!form.platform.value || listOf(game.platforms).includes(form.platform.value))
+            && (!form.tag.value || hasTag(game, form.tag.value))
             && (!form.favorite.checked || game.favorite));
 
         renderTabs(matches);

@@ -267,6 +267,17 @@ test('rak publik hanya berisi data yang memang dibagikan', async () => {
     assert.doesNotMatch(raw, /budi@|rahasia-bio|seru|12\.5|2026-|goals/);
 });
 
+test('koleksi buatan sendiri sampai ke perangkat lain, tetapi tidak ke rak publik', async () => {
+    await setShare(uid, true);
+    await on('laptop', () => edit(1, { tags: 'Main bareng, Pendek' }));
+    await on('hp');
+    assert.equal(game(1).tags, 'Main bareng, Pendek');
+    assert.doesNotMatch((await readPublicShelf(myShare())).games, /bareng/);
+    await on('hp', () => edit(1, { tags: '' }));
+    await on('laptop');
+    assert.equal(game(1).tags, '');
+});
+
 test('rak publik mengikuti perubahan dari semua perangkat', async () => {
     await setShare(uid, true);
     const share = myShare();

@@ -5,7 +5,7 @@ import { Api } from '../api.js';
 import { statusOf } from '../status.js';
 import { icon } from '../icons.js';
 import { art, esc, formatDate, listOf, thumb } from '../ui.js';
-import { statusField, ratingField } from '../components/gameForm.js';
+import { statusField, ratingField, readTags, tagField } from '../components/gameForm.js';
 import { isPlayField, playFields, readPlayFields, showPlayErrors, suggestDates } from '../playlog.js';
 import { confirmDelete } from '../components/gameActions.js';
 import { Toast } from '../components/toast.js';
@@ -32,6 +32,7 @@ function start() {
     document.getElementById('detail-status').innerHTML = statusField(game.status);
     document.getElementById('detail-play').innerHTML = playFields(game);
     document.getElementById('detail-rating').innerHTML = ratingField(game.rating);
+    document.getElementById('detail-tags').innerHTML = tagField(game);
     form.favorite.checked = Boolean(game.favorite);
     notesForm.notes.value = game.notes || '';
     renderCase();
@@ -53,8 +54,13 @@ function start() {
             status: form.elements.status.value,
             rating: parseInt(form.elements.rating.value, 10),
             favorite: form.favorite.checked,
+            tags: readTags(form),
             ...values
         });
+        if (e.target.name === 'newTag') {
+            document.getElementById('detail-tags').innerHTML = tagField(game);
+            form.elements.newTag.focus();
+        }
         renderCase();
         Toast.success('Perubahan disimpan.', 1800);
     });

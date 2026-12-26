@@ -1,6 +1,8 @@
-/* assets/js/components/gameForm.js — isian status, rating, favorit, dan catatan.
+/* assets/js/components/gameForm.js — isian status, rating, favorit, koleksi, dan catatan.
    Dipakai saat menambah game, menyunting dari rak, dan di halaman detail. */
 import { STATUSES } from '../status.js';
+import { Storage } from '../storage.js';
+import { MAX_TAG_LENGTH, allTags, hasTag, joinTags } from '../tags.js';
 import { Modal } from './modal.js';
 import { icon } from '../icons.js';
 import { esc } from '../ui.js';
@@ -37,12 +39,36 @@ export function ratingField(current = 0) {
         </fieldset>`;
 }
 
+/** Koleksi yang sudah ada tinggal dicentang; yang baru diketik */
+export function tagField(game) {
+    const known = allTags(Storage.getUserCollection(Storage.getCurrentUser().id));
+    return `
+        <fieldset class="field">
+            <legend>Koleksi</legend>
+            ${known.length ? `<div class="segmented tag-list">
+                ${known.map(tag => `
+                    <label>
+                        <input type="checkbox" name="tag" value="${esc(tag)}" ${hasTag(game, tag) ? 'checked' : ''}>
+                        <span>${esc(tag)}</span>
+                    </label>`).join('')}
+            </div>` : ''}
+            <input type="text" name="newTag" maxlength="${MAX_TAG_LENGTH}" autocomplete="off" aria-label="Koleksi baru" placeholder="Koleksi baru, misalnya Main bareng">
+        </fieldset>`;
+}
+
+export function readTags(form) {
+    const data = new FormData(form);
+    const known = [...form.querySelectorAll('[name="tag"]')].map(input => input.value);
+    return joinTags([...data.getAll('tag'), data.get('newTag')], known);
+}
+
 export function readGameForm(form) {
     const data = new FormData(form);
     return {
         status: data.get('status'),
         rating: parseInt(data.get('rating'), 10) || 0,
         favorite: data.get('favorite') === 'on',
+        tags: readTags(form),
         notes: (data.get('notes') || '').trim()
     };
 }
@@ -62,6 +88,7 @@ export const GameForm = {
                             <input type="checkbox" name="favorite" ${game.favorite ? 'checked' : ''}>
                             <span>Tandai sebagai favorit</span>
                         </label>
+                        ${tagField(game)}
                         <div class="field">
                             <label for="game-notes">Catatan</label>
                             <textarea id="game-notes" name="notes" rows="3" placeholder="Kesan, progres terakhir, atau hal yang mau diingat">${esc(game.notes)}</textarea>

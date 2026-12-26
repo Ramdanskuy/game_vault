@@ -158,6 +158,12 @@ select.input {
     outline-offset: 2px;
 }
 
+/* Koleksi buatan sendiri */
+.tag-list { margin-bottom: var(--s3); }
+.tag-list label,
+.detail-main .tag-list label { flex: 0 1 auto; }
+.tag-list span { min-height: 40px; overflow-wrap: anywhere; }
+
 /* Catatan main: hanya isian yang cocok dengan status yang tampil */
 .play-fields {
     display: grid;
