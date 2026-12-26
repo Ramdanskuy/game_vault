@@ -1,7 +1,7 @@
 /* assets/js/modules/addGame.js */
 import { Auth } from '../auth.js';
 import { Api, ApiKeyError, OfflineError } from '../api.js';
-import { releaseOf } from '../releases.js';
+import { isReleased, releaseOf, upcomingGames } from '../releases.js';
 import { Storage } from '../storage.js';
 import { GameCard } from '../components/gameCard.js';
 import { GameForm } from '../components/gameForm.js';
@@ -10,7 +10,8 @@ import { Toast } from '../components/toast.js';
 const PAGE_SIZE = 20;
 const LISTS = {
     popular: (page) => Api.getPopularGames(PAGE_SIZE, page),
-    trending: (page) => Api.getTrendingGames(PAGE_SIZE, page)
+    trending: (page) => Api.getTrendingGames(PAGE_SIZE, page),
+    upcoming: async () => ({ results: await upcomingGames(), count: 0 }) // tampil sekaligus, tanpa halaman berikutnya
 };
 
 const currentUser = Auth.getCurrentUser();
@@ -69,6 +70,7 @@ function start() {
         heading.textContent = query ? `Hasil untuk “${query}”` : 'Temukan game';
         tabs.hidden = Boolean(query);
         clearBtn.hidden = !query;
+        document.getElementById('list-note').hidden = Boolean(query) || list !== 'upcoming';
         tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.list === list));
         pager.hidden = true;
         resultsEl.setAttribute('aria-busy', 'true');
@@ -122,7 +124,7 @@ function start() {
     function openForm(game, markOwned) {
         GameForm.open({
             title: 'Tambah ke rak',
-            game: { title: game.name, status: 'Playing', rating: 0 },
+            game: { title: game.name, status: isReleased({ releaseDate: releaseOf(game) }) ? 'Playing' : 'Wishlist', rating: 0 },
             submitText: 'Simpan ke rak',
             onSave: (choices) => {
                 Storage.addGameToCollection({

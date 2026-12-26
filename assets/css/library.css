@@ -124,6 +124,7 @@
 }
 
 .add-head .status-tabs { border-bottom: 0; }
+.list-note { margin-bottom: var(--s5); }
 
 .pager {
     display: flex;

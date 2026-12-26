@@ -1,7 +1,8 @@
-/* assets/js/releases.js — jadwal rilis game di wishlist */
+/* assets/js/releases.js — tanggal rilis: jadwal di wishlist dan daftar game yang akan rilis */
 import { Api } from './api.js';
 import { today } from './playlog.js';
 import { Storage } from './storage.js';
+import { formatDate, yearOf } from './ui.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const RECENT = 30;      // sampai berapa hari sebuah game masih disebut baru rilis
@@ -35,6 +36,23 @@ export function releaseSchedule(games) {
         ],
         undated: wishlist.filter(({ days }) => days === null).map(({ game }) => game)
     };
+}
+
+/** Label rilis untuk game dari RAWG: tanggal lengkap bila belum rilis, selain itu cukup tahunnya */
+export function releaseLabel(game) {
+    const date = releaseOf(game);
+    const days = daysUntil(date);
+    if (days === 0) return countdownText(0);
+    return days > 0 ? formatDate(date) : yearOf(date) || 'Belum rilis';
+}
+
+/** Game yang paling ditunggu dalam setahun ke depan, dari yang terdekat. Yang belum pasti tanggalnya di akhir. */
+export async function upcomingGames(getGames = Api.getMostAwaited) {
+    const from = today();
+    const to = new Date(Date.parse(from) + 365 * DAY).toISOString().slice(0, 10);
+    const { results } = await getGames(from, to);
+    const order = (game) => releaseOf(game) || '9999';
+    return results.sort((a, b) => order(a).localeCompare(order(b)));
 }
 
 export function countdownText(days) {
