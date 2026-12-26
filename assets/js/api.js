@@ -64,6 +64,11 @@ export const Api = {
         return listGames({ dates: `${isoDate(yearAgo)},${isoDate(now)}`, ordering: '-added', page_size: pageSize, page });
     },
 
+    /** Paling banyak ditunggu di antara dua tanggal. RAWG memberi paling banyak 40 sekali minta. */
+    getMostAwaited(from, to) {
+        return listGames({ dates: `${from},${to}`, ordering: '-added', page_size: 40 });
+    },
+
     /** Paling banyak dikoleksi sepanjang masa, dipakai untuk rak di halaman masuk */
     getMostCollected(pageSize = 12) {
         return listGames({ ordering: '-added', page_size: pageSize });

@@ -2,7 +2,7 @@ import { useDevice } from './browser.js';
 import test, { afterEach, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { Storage } from '../assets/js/storage.js';
-import { countdownText, daysUntil, isReleased, refreshReleases, releaseOf, releaseSchedule } from '../assets/js/releases.js';
+import { countdownText, daysUntil, isReleased, refreshReleases, releaseLabel, releaseOf, releaseSchedule, upcomingGames } from '../assets/js/releases.js';
 
 const setDate = (iso) => { mock.timers.reset(); mock.timers.enable({ apis: ['Date'], now: new Date(iso) }); };
 const wish = (title, releaseDate, fields = {}) => ({ id: title, userId: 'u', rawgId: title.charCodeAt(0), title, releaseDate, status: 'Wishlist', ...fields });
@@ -43,6 +43,24 @@ test('tanggal sementara dari RAWG tidak dipakai', () => {
     assert.equal(releaseOf({ released: '2026-12-31', tba: true }), '');
     assert.equal(releaseOf({ released: '2027-02-23', tba: false }), '2027-02-23');
     assert.equal(releaseOf({ released: null, tba: false }), '');
+});
+
+test('label rilis menulis tanggal lengkap hanya untuk yang belum rilis', () => {
+    const label = (released, tba = false) => releaseLabel({ released, tba });
+    assert.deepEqual([label('2027-02-23'), label('2026-12-26'), label('2026-12-25'), label('2015-05-18')],
+        ['23 Februari 2027', 'Rilis hari ini', '2026', '2015']);
+    assert.deepEqual([label('2026-12-31', true), label(null)], ['Belum rilis', 'Belum rilis']);
+});
+
+test('daftar yang akan rilis urut tanggal, yang belum pasti di akhir', async () => {
+    setDate('2026-12-26T00:30:00+07:00'); // di UTC masih tanggal 25
+    let range;
+    const games = await upcomingGames(async (...dates) => {
+        range = dates;
+        return { results: [{ name: 'Belum pasti', released: '2026-12-31', tba: true }, { name: 'Jauh', released: '2027-05-20' }, { name: 'Dekat', released: '2027-01-15' }] };
+    });
+    assert.deepEqual(range, ['2026-12-26', '2027-12-26']);
+    assert.deepEqual(games.map(game => game.name), ['Dekat', 'Jauh', 'Belum pasti']);
 });
 
 test('tanggal yang berubah diperbarui, sekali sehari', async () => {

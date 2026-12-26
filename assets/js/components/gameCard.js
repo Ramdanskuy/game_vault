@@ -1,7 +1,8 @@
 /* assets/js/components/gameCard.js — game di rak: menghadap depan (case) atau punggungnya (spine) */
 import { icon } from '../icons.js';
 import { statusOf } from '../status.js';
-import { art, esc, yearOf } from '../ui.js';
+import { releaseLabel } from '../releases.js';
+import { art, esc } from '../ui.js';
 import { attachCoverPreview } from './coverPreview.js';
 
 const detailUrl = (game) => `detail.html?id=${encodeURIComponent(game.id)}`;
@@ -96,7 +97,7 @@ export const GameCard = {
         item.className = 'case';
         item.innerHTML = `
             <div class="case-front">
-                <span class="case-band">${yearOf(game.released) || 'Belum rilis'}</span>
+                <span class="case-band">${releaseLabel(game)}</span>
                 ${art(game.name, game.background_image)}
             </div>
             <div class="case-label">
