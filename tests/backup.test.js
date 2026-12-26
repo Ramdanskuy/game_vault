@@ -6,7 +6,7 @@ import { createBackup, newGamesOnly, readBackup } from '../assets/js/backup.js';
 const GAME = {
     id: 'x', userId: 'u', rawgId: 5, title: '<b>A</b>', coverImage: 'https://a/b.jpg', genres: 'RPG', platforms: 'PC',
     releaseDate: '2020-01-01', status: 'Playing', startedAt: '2026-01-02', finishedAt: '2026-02-02', hours: 12.5,
-    rating: 4, favorite: true, notes: 'n', dateAdded: '2026-01-01T00:00:00.000Z'
+    rating: 4, favorite: true, tags: 'Main bareng, Pendek', notes: 'n', dateAdded: '2026-01-01T00:00:00.000Z'
 };
 const readGames = (...games) => readBackup(JSON.stringify({ app: 'GameVault', version: 1, games }));
 const readOne = (fields) => readGames({ rawgId: 1, title: 'a', ...fields }).games[0];
@@ -40,6 +40,7 @@ test('isi yang tidak sah diganti nilai aman', () => {
     assert.deepEqual([game.status, game.rating, game.coverImage, game.notes, game.startedAt, game.finishedAt, game.hours],
         ['Wishlist', 0, '', '', '', '', 0]);
     assert.equal(readOne({ hours: 12.34 }).hours, 12.3);
+    assert.deepEqual([readOne({}).tags, readOne({ tags: ['x'] }).tags, readOne({ tags: ' a ,A,, b' }).tags], ['', '', 'a, b']);
 });
 
 test('game yang sudah ada di rak tidak ditambahkan lagi', () => {

@@ -276,7 +276,7 @@ function start() {
         };
         byId('btn-share').addEventListener('click', (e) => Modal.confirm({
             title: 'Buat rak publik?',
-            message: 'Yang bisa dilihat orang: nama, foto, serta semua game di rak dengan status dan ratingnya. Email, bio, catatan, jam main, dan target tidak ikut. Isinya mengikuti rakmu, dan bisa dimatikan kapan saja.',
+            message: 'Yang bisa dilihat orang: nama, foto, serta semua game di rak dengan status dan ratingnya. Email, bio, catatan, koleksi, jam main, dan target tidak ikut. Isinya mengikuti rakmu, dan bisa dimatikan kapan saja.',
             confirmText: 'Buat tautan',
             onConfirm: () => switchShare(e.target, true, 'Rak publik aktif. Salin tautannya untuk dibagikan.')
         }));

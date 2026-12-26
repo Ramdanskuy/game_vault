@@ -52,6 +52,18 @@
 
 .toolbar-selects .input { flex: 1; min-width: 0; }
 
+/* Empat pilihan tidak muat sebaris dengan kolom cari */
+.toolbar-selects:has([name="tag"]:not([hidden])) { flex-basis: 100%; order: 1; }
+
+.tag-manage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.tag-manage h2 { margin-right: var(--s2); font-size: 1.25rem; overflow-wrap: anywhere; }
+
 .toolbar-toggles {
     display: flex;
     gap: var(--s3);
@@ -130,7 +142,8 @@
         grid-template-columns: 1fr 1fr;
     }
 
-    .toolbar-selects .input:last-child { grid-column: 1 / -1; }
+    .tag-manage h2 { flex-basis: 100%; }
+    .toolbar-selects [hidden] + .input { grid-column: 1 / -1; }
     .toolbar-toggles { width: 100%; justify-content: space-between; }
     .pager .btn { padding-inline: 12px; }
 }

@@ -27,7 +27,7 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 * **Delete**: Hapus game dari pustaka melalui dialog konfirmasi.
 
 
-3. **Tampilan Rak**: Lihat koleksi sebagai sampul depan atau punggung kotak, lalu saring berdasarkan Status, Genre, Platform, atau Favorit dan urutkan sesuai kebutuhan.
+3. **Tampilan Rak**: Lihat koleksi sebagai sampul depan atau punggung kotak, lalu saring berdasarkan Status, Genre, Platform, Koleksi, atau Favorit dan urutkan sesuai kebutuhan.
 4. **Pencarian Interaktif**: Cari game baik di dalam koleksi lokal maupun langsung di database eksternal RAWG.
 5. **Penggantian Tema**: Mendukung Mode Gelap (bawaan) dan Mode Terang yang estetik dengan preferensi pengguna yang tersimpan.
 6. **Notifikasi Toast**: Pop-up konfirmasi interaktif untuk setiap aksi pengguna.
@@ -40,7 +40,8 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 13. **Bisa Dipasang (PWA)**: Pasang GameVault di HP atau laptop dari halaman Profil. Rak, detail, dan statistik tetap terbuka tanpa internet; pencarian game tetap membutuhkannya.
 14. **Rak Publik**: Bagikan rak lewat tautan yang bisa dibuka tanpa akun. Yang tampil hanya nama, foto, serta judul, sampul, status, dan rating game. Tautannya bisa dimatikan kapan saja dari halaman Profil.
 15. **Jadwal Rilis**: Beranda menampilkan game Wishlist yang akan rilis dengan hitungan hari, dan menandai yang baru rilis. Tanggalnya diperiksa ulang ke RAWG sekali sehari.
-16. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
+16. **Koleksi Buatan Sendiri**: Kelompokkan game dengan nama bebas, misalnya "Main bareng", lalu saring rak dengan koleksi itu. Namanya bisa diganti atau dihapus dari halaman Rak, dan tidak ikut tampil di rak publik.
+17. **Desain Responsif**: Beradaptasi dengan sempurna di tata letak Desktop, Laptop, Tablet, maupun HP (*Mobile*).
 
 ---
 
@@ -93,6 +94,7 @@ gamevault/
 │       ├── pwa.js          # Pemasangan aplikasi dan salinan sampul
 │       ├── api.js          # Permintaan ke RAWG API (dengan cache per sesi)
 │       ├── config.example.js # Contoh pengaturan kunci RAWG dan Firebase
+│       ├── tags.js         # Koleksi buatan pengguna
 │       ├── theme.js        # Pengubah tema
 │       ├── releases.js     # Jadwal rilis game di wishlist
 │       ├── router.js       # Pelindung halaman yang butuh login

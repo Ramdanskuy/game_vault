@@ -2,11 +2,12 @@
 import { STATUSES } from './status.js';
 import { MAX_HOURS, today } from './playlog.js';
 import { cleanGoals } from './goal.js';
+import { joinTags } from './tags.js';
 
 const APP = 'GameVault';
 const VERSION = 1;
 const FIELDS = ['rawgId', 'title', 'coverImage', 'genres', 'platforms', 'releaseDate',
-    'status', 'startedAt', 'finishedAt', 'hours', 'rating', 'favorite', 'notes', 'dateAdded'];
+    'status', 'startedAt', 'finishedAt', 'hours', 'rating', 'favorite', 'tags', 'notes', 'dateAdded'];
 
 /** Isi file cadangan. Data akun dan kata sandi sengaja tidak ikut. */
 export function createBackup(games, goals = {}) {
@@ -59,6 +60,7 @@ function cleanGame(raw) {
         hours: raw.hours > 0 && raw.hours <= MAX_HOURS ? Math.round(raw.hours * 10) / 10 : 0,
         rating: [1, 2, 3, 4, 5].includes(raw.rating) ? raw.rating : 0,
         favorite: raw.favorite === true,
+        tags: joinTags([text(raw.tags)]),
         notes: text(raw.notes),
         dateAdded: (Number.isNaN(added.getTime()) ? new Date() : added).toISOString()
     };

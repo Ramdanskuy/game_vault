@@ -73,6 +73,7 @@ const FILES = [
     'assets/js/status.js',
     'assets/js/storage.js',
     'assets/js/sync.js',
+    'assets/js/tags.js',
     'assets/js/theme-boot.js',
     'assets/js/theme.js',
     'assets/js/ui.js',
