@@ -66,6 +66,7 @@ const FILES = [
     'assets/js/modules/shared.js',
     'assets/js/modules/stats.js',
     'assets/js/playlog.js',
+    'assets/js/releases.js',
     'assets/js/router.js',
     'assets/js/share.js',
     'assets/js/stats.js',

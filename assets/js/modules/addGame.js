@@ -1,6 +1,7 @@
 /* assets/js/modules/addGame.js */
 import { Auth } from '../auth.js';
 import { Api, ApiKeyError, OfflineError } from '../api.js';
+import { releaseOf } from '../releases.js';
 import { Storage } from '../storage.js';
 import { GameCard } from '../components/gameCard.js';
 import { GameForm } from '../components/gameForm.js';
@@ -132,7 +133,7 @@ function start() {
                     coverImage: game.background_image || '',
                     genres: (game.genres || []).map(genre => genre.name).join(', '),
                     platforms: (game.platforms || []).map(item => item.platform.name).join(', '),
-                    releaseDate: game.released || '',
+                    releaseDate: releaseOf(game),
                     ...choices,
                     dateAdded: new Date().toISOString()
                 });
