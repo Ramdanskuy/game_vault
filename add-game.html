@@ -41,11 +41,13 @@
             <h2 id="list-heading">Temukan game</h2>
             <div class="status-tabs" id="discover-tabs" role="group" aria-label="Daftar game">
                 <button type="button" data-list="popular">Rating tertinggi</button>
-                <button type="button" data-list="trending">Rilis setahun terakhir</button>
+                <button type="button" data-list="trending">Rilis terbaru</button>
+                <button type="button" data-list="upcoming">Akan rilis</button>
             </div>
             <button type="button" class="btn btn-small" id="clear-search" hidden>Kembali ke daftar</button>
         </div>
 
+        <p class="muted list-note" id="list-note" hidden>Game yang paling ditunggu dalam setahun ke depan, dari yang paling dekat.</p>
         <div id="results" aria-live="polite"></div>
         <nav class="pager" id="pager" aria-label="Halaman hasil" hidden>
             <button type="button" class="btn" data-step="-1"><span data-icon="chevron-left"></span>Sebelumnya</button>

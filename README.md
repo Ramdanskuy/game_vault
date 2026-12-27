@@ -21,7 +21,7 @@ Didesain untuk tugas kuliah Pemrograman Web, aplikasi ini memprioritaskan arsite
 
 1. **Akun Online**: Mendaftar, masuk, serta mengganti kata sandi atau email lewat tautan yang dikirim ke email. Rak, profil, dan target disamakan otomatis di semua perangkat yang memakai akun yang sama. Akun beserta seluruh datanya bisa dihapus dari halaman Profil. Tanpa pengaturan Firebase, akun hanya disimpan di `LocalStorage` browser tanpa enkripsi, jadi jangan pakai kata sandi asli.
 2. **Manajemen Pustaka (CRUD)**:
-* **Create**: Cari game apa saja di database RAWG dan tambahkan ke pustaka Anda.
+* **Create**: Cari game apa saja di database RAWG, atau pilih dari daftar rating tertinggi, rilis terbaru, dan yang akan rilis, lalu tambahkan ke pustaka Anda.
 * **Read**: Jelajahi koleksi Anda lengkap dengan gambar sampul, status, dan rating.
 * **Update**: Ubah status game (Dimainkan, Wishlist, Tamat, Berhenti), rating, tanda favorit, dan catatan pribadi.
 * **Delete**: Hapus game dari pustaka melalui dialog konfirmasi.
@@ -96,7 +96,7 @@ gamevault/
 │       ├── config.example.js # Contoh pengaturan kunci RAWG dan Firebase
 │       ├── tags.js         # Koleksi buatan pengguna
 │       ├── theme.js        # Pengubah tema
-│       ├── releases.js     # Jadwal rilis game di wishlist
+│       ├── releases.js     # Jadwal rilis wishlist dan daftar game yang akan rilis
 │       ├── router.js       # Pelindung halaman yang butuh login
 │       ├── validation.js   # Validasi formulir
 │       ├── share.js        # Isi rak publik dan pemeriksaannya
