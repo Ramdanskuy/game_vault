@@ -1,7 +1,7 @@
 /* assets/js/modules/addGame.js */
 import { Auth } from '../auth.js';
 import { Api, ApiKeyError, OfflineError } from '../api.js';
-import { isReleased, releaseOf, upcomingGames } from '../releases.js';
+import { fromRawg, isReleased, releaseOf, upcomingGames } from '../releases.js';
 import { Storage } from '../storage.js';
 import { GameCard } from '../components/gameCard.js';
 import { GameForm } from '../components/gameForm.js';
@@ -130,12 +130,7 @@ function start() {
                 Storage.addGameToCollection({
                     id: 'game-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                     userId: currentUser.id,
-                    rawgId: game.id,
-                    title: game.name,
-                    coverImage: game.background_image || '',
-                    genres: (game.genres || []).map(genre => genre.name).join(', '),
-                    platforms: (game.platforms || []).map(item => item.platform.name).join(', '),
-                    releaseDate: releaseOf(game),
+                    ...fromRawg(game),
                     ...choices,
                     dateAdded: new Date().toISOString()
                 });

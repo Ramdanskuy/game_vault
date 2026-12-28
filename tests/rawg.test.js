@@ -68,8 +68,10 @@ test('semua permintaan aplikasi diterima perantara', async () => {
     await Api.getTrendingGames(20, 3);
     await Api.getMostAwaited('2026-12-28', '2027-12-28');
     await Api.getMostCollected();
+    await Api.searchSteamGames('Hades');
+    await Api.getStoreUrls(1);
     const sent = calls.splice(0);
-    assert.equal(sent.length, 7);
+    assert.equal(sent.length, 9);
     for (const url of sent) {
         assert.ok(url.startsWith('api/rawg?'), url);
         assert.equal((await ask(url.split('?')[1])).status, 200, url);

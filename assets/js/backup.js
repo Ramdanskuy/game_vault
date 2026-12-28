@@ -6,7 +6,7 @@ import { joinTags } from './tags.js';
 
 const APP = 'GameVault';
 const VERSION = 1;
-const FIELDS = ['rawgId', 'title', 'coverImage', 'genres', 'platforms', 'releaseDate',
+const FIELDS = ['rawgId', 'steamId', 'title', 'coverImage', 'genres', 'platforms', 'releaseDate',
     'status', 'startedAt', 'finishedAt', 'hours', 'rating', 'favorite', 'tags', 'notes', 'dateAdded'];
 
 /** Isi file cadangan. Data akun dan kata sandi sengaja tidak ikut. */
@@ -49,6 +49,7 @@ function cleanGame(raw) {
     const added = new Date(text(raw.dateAdded));
     return {
         rawgId: raw.rawgId,
+        ...(Number.isInteger(raw.steamId) && raw.steamId > 0 && { steamId: raw.steamId }),
         title,
         coverImage: /^https:\/\//.test(raw.coverImage) ? raw.coverImage : '',
         genres: text(raw.genres),

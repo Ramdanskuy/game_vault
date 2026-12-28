@@ -12,6 +12,7 @@ import { today } from '../playlog.js';
 import { install, isAppleMobile, isInstalled, onInstallable } from '../pwa.js';
 import { avatar, Navbar } from '../components/navbar.js';
 import { Modal } from '../components/modal.js';
+import { SteamImport } from '../components/steamImport.js';
 import { Toast } from '../components/toast.js';
 import { clearFieldErrors, esc, formatDate, setFieldError, setupForm } from '../ui.js';
 
@@ -174,6 +175,8 @@ function start() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         Toast.success(`Cadangan berisi ${games.length} game dibuat.`);
     });
+
+    byId('btn-steam').addEventListener('click', () => SteamImport.open(currentUser.id, renderProfile));
 
     byId('btn-import').addEventListener('click', () => importInput.click());
     importInput.addEventListener('change', async () => {

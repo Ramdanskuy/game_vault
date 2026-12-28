@@ -31,7 +31,7 @@ async function fetchRawg(path, params) {
 }
 
 /** RAWG sering butuh beberapa detik, jadi jawabannya diingat selama tab terbuka */
-async function request(path, params = {}) {
+async function request(path, params = {}, { remember = true } = {}) {
     const cacheKey = `rawg:${path}?${new URLSearchParams(params)}`;
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) return JSON.parse(cached);
@@ -40,6 +40,7 @@ async function request(path, params = {}) {
     const response = await fetchRawg(path, params);
     if (!response.ok) throw new Error(`RAWG ${response.status}: ${path}`);
     const data = await response.json();
+    if (!remember) return data;
     try {
         sessionStorage.setItem(cacheKey, JSON.stringify(data));
     } catch (error) { /* kuota penuh: lanjut tanpa cache */ }
@@ -87,5 +88,17 @@ export const Api = {
     /** Paling banyak dikoleksi sepanjang masa, dipakai untuk rak di halaman masuk */
     getMostCollected(pageSize = 12) {
         return listGames({ ordering: '-added', page_size: pageSize });
+    },
+
+    /** Hanya game yang dijual di Steam. Tidak diingat, supaya ratusan jawaban saat impor tidak memenuhi penyimpanan. */
+    async searchSteamGames(name) {
+        const data = await request('/games', { search: name.slice(0, 100), stores: '1', page_size: 10 }, { remember: false });
+        return data.results || [];
+    },
+
+    /** Alamat halaman toko tiap game, dipakai untuk membedakan judul yang sama */
+    async getStoreUrls(gameId) {
+        const data = await request(`/games/${gameId}/stores`, {}, { remember: false });
+        return (data.results || []).map(store => store.url || '');
     }
 };
