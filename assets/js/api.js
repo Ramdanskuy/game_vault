@@ -1,17 +1,33 @@
-/* assets/js/api.js — satu-satunya pintu ke RAWG API */
+/* assets/js/api.js — satu-satunya pintu ke RAWG API.
+   Situs yang online memakai perantara di api/rawg.js, jadi kuncinya tidak sampai ke browser.
+   Di komputer sendiri perantara itu tidak ada, jadi RAWG dihubungi langsung dengan kunci dari config.js. */
 
-const BASE_URL = 'https://api.rawg.io/api';
+const PROXY_URL = 'api/rawg';
+const RAWG_URL = 'https://api.rawg.io/api';
 
-/** Kunci RAWG belum diisi. Kunci yang salah terbaca sebagai gangguan jaringan karena RAWG menolaknya tanpa header CORS. */
+/** Tidak ada perantara dan kunci RAWG di config.js belum diisi */
 export class ApiKeyError extends Error {}
 
 export class OfflineError extends Error {}
 
-/** Diimpor saat dibutuhkan, supaya halaman lain tetap jalan bila config.js belum dibuat */
-async function getApiKey() {
-    const config = await import('./config.js').catch(() => ({}));
-    if (!config.RAWG_API_KEY) throw new ApiKeyError('Kunci RAWG belum diisi di assets/js/config.js');
-    return config.RAWG_API_KEY;
+let config = null;
+
+/** Dipakai tes, supaya tidak bergantung pada config.js */
+export function setConfig(value) {
+    config = value;
+}
+
+/** config.js diimpor saat dibutuhkan, supaya halaman lain tetap jalan bila file itu belum dibuat */
+async function fetchRawg(path, params) {
+    config ??= await import('./config.js').catch(() => ({}));
+    if (config.RAWG_API_KEY) return fetch(`${RAWG_URL}${path}?${new URLSearchParams({ key: config.RAWG_API_KEY, ...params })}`);
+
+    const response = await fetch(`${PROXY_URL}?${new URLSearchParams({ path, ...params })}`);
+    // Perantara selalu menjawab JSON; 404 berisi HTML berarti perantaranya memang tidak ada
+    if (response.status === 404 && !response.headers.get('Content-Type')?.includes('json')) {
+        throw new ApiKeyError('Kunci RAWG belum diisi di assets/js/config.js');
+    }
+    return response;
 }
 
 /** RAWG sering butuh beberapa detik, jadi jawabannya diingat selama tab terbuka */
@@ -21,8 +37,7 @@ async function request(path, params = {}) {
     if (cached) return JSON.parse(cached);
 
     if (!navigator.onLine) throw new OfflineError('Perangkat sedang offline');
-    const query = new URLSearchParams({ key: await getApiKey(), ...params });
-    const response = await fetch(`${BASE_URL}${path}?${query}`);
+    const response = await fetchRawg(path, params);
     if (!response.ok) throw new Error(`RAWG ${response.status}: ${path}`);
     const data = await response.json();
     try {

@@ -61,7 +61,7 @@ HTML, CSS, dan JavaScript tanpa framework. Awalnya dibuat untuk tugas kuliah Pem
 
 | Bagian | Yang dipakai |
 | :-- | :-- |
-| Data game | RAWG API |
+| Data game | RAWG API, lewat perantara di Vercel Functions |
 | Penyimpanan di perangkat | LocalStorage |
 | Akun online dan sinkronisasi | Firebase Authentication dan Firestore, lewat REST API |
 | Mode offline | Service worker |
@@ -81,7 +81,7 @@ python -m http.server 8000
 
 Buat kunci gratis di <https://rawg.io/apidocs>, isikan ke `RAWG_API_KEY` di `assets/js/config.js`, lalu buka <http://localhost:8000>. Tanpa kunci, rak tetap bisa dibuka, tetapi pencarian dan info game tidak tampil.
 
-`config.js` tidak ikut Git. Setelah aplikasi di-hosting, kunci di dalamnya tetap bisa dilihat pengunjung lewat browser.
+`config.js` tidak ikut Git. Jangan mengunggahnya ke hosting, karena isinya bisa dilihat pengunjung. Di Vercel, kunci RAWG disimpan di server.
 
 ### Akun online (opsional)
 
@@ -96,7 +96,11 @@ Langkah 3 wajib dan perlu diulang setiap kali `firestore.rules` berubah. Kunci F
 
 ### Deploy di Vercel
 
-Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk akun online, tambahkan juga `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID`. `vercel-build.sh` membuat `config.js` dari nilai-nilai itu.
+Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk akun online, tambahkan juga `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID`. `vercel-build.sh` membuat `config.js` dari nilai Firebase.
+
+Kunci RAWG tidak ikut dikirim ke browser. Halaman meminta data ke `/api/rawg`, lalu `api/rawg.js` meneruskannya ke RAWG dengan kunci dari server. Hanya jenis permintaan yang dipakai aplikasi yang diterima. Jawabannya disimpan di CDN Vercel selama 6 jam, jadi pencarian yang sama lebih cepat dan menghemat kuota RAWG.
+
+Hosting selain Vercel perlu perantara serupa.
 
 ## Mengembangkan
 
@@ -106,6 +110,7 @@ Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk a
 | `assets/js/modules/` | Logika tiap halaman |
 | `assets/js/components/` | Bagian tampilan yang dipakai ulang, seperti kartu game dan dialog |
 | `assets/js/*.js` | Penyimpanan, akun, sinkronisasi, RAWG API, dan hitungan statistik |
+| `api/rawg.js` | Perantara RAWG di server Vercel |
 | `assets/css/` | Gaya. Warna dan jarak diatur di `variables.css` |
 | `sw.js` | Mode offline |
 | `firestore.rules` | Aturan akses database |

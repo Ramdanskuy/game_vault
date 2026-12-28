@@ -88,7 +88,7 @@ function start() {
                 ? 'Kamu sedang offline. Mencari game baru butuh internet, tetapi rak kamu tetap bisa dibuka.'
                 : error instanceof ApiKeyError
                     ? 'Kunci RAWG belum diisi. Isi di <code>assets/js/config.js</code>, lalu muat ulang halaman.'
-                    : 'RAWG tidak bisa dihubungi atau menolak kunci API. Periksa koneksi internet dan kunci di <code>assets/js/config.js</code>, lalu muat ulang halaman.';
+                    : 'RAWG sedang tidak bisa dihubungi. Periksa koneksi internet, lalu coba lagi.';
             resultsEl.innerHTML = `<div class="empty">
                 <h3>Daftar game gagal dimuat</h3>
                 <p>${reason}</p>
