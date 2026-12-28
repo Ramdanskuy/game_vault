@@ -87,6 +87,54 @@
 .switch:checked { background: var(--accent); border-color: var(--accent); }
 .switch:checked::before { transform: translateX(22px); background: var(--accent-ink); }
 
+/* Impor dari Steam */
+.steam-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin-block: var(--s4) var(--s2);
+}
+
+.steam-list {
+    max-height: min(44dvh, 400px);
+    overflow-y: auto;
+    border-block: 1px solid var(--line);
+}
+
+.steam-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding-block: var(--s2);
+}
+
+.steam-list li + li { border-top: 1px solid var(--line); }
+
+.steam-game {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--s3);
+    min-width: 0;
+    min-height: 44px;
+}
+
+.steam-game input { flex: none; width: 20px; height: 20px; }
+.steam-game > span { min-width: 0; overflow-wrap: anywhere; }
+.steam-game b { display: block; font-weight: 600; }
+.steam-list select { flex: none; width: 138px; margin-right: var(--s2); }
+.steam-hours { margin: var(--s4) 0 0; }
+@media (max-width: 480px) {
+    .steam-list li { gap: var(--s2); }
+    .steam-game { gap: var(--s2); font-size: 0.9375rem; }
+    .steam-list select { width: 116px; padding-left: 10px; padding-right: 30px; background-position: right 8px center; font-size: 0.9375rem; }
+}
+
+.steam-progress { width: 100%; height: 10px; margin-block: var(--s4) var(--s2); accent-color: var(--accent); }
+.steam-names { margin-top: var(--s4); }
+.steam-missing { max-height: 30dvh; margin-top: var(--s2); overflow-y: auto; color: var(--ink-2); }
+
 @media (max-width: 760px) {
     .profile-head { flex-direction: column; align-items: flex-start; gap: var(--s5); }
     .profile-photo { grid-auto-flow: column; align-items: center; gap: var(--s4); }

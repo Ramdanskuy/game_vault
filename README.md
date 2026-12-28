@@ -28,6 +28,7 @@ GameVault bukan toko dan bukan tempat mengunduh atau memainkan game. Fungsinya m
 
 - Tampilan sampul depan atau punggung kotak, seperti rak game sungguhan.
 - Pencarian judul, saringan menurut status, genre, platform, koleksi, atau favorit, serta pengurutan menurut judul, rating, atau tahun rilis.
+- **Impor dari Steam:** game dan jam main diambil dari profil Steam publik, tanpa kata sandi Steam.
 - Koleksi buatan sendiri untuk mengelompokkan game, misalnya "Main bareng".
 
 **Memilih game berikutnya**
@@ -62,6 +63,7 @@ HTML, CSS, dan JavaScript tanpa framework. Awalnya dibuat untuk tugas kuliah Pem
 | Bagian | Yang dipakai |
 | :-- | :-- |
 | Data game | RAWG API, lewat perantara di Vercel Functions |
+| Impor game | Steam Web API, juga lewat perantara |
 | Penyimpanan di perangkat | LocalStorage |
 | Akun online dan sinkronisasi | Firebase Authentication dan Firestore, lewat REST API |
 | Mode offline | Service worker |
@@ -94,6 +96,15 @@ Tanpa Firebase, akun hanya tersimpan di browser tanpa enkripsi, jadi jangan paka
 
 Langkah 3 wajib dan perlu diulang setiap kali `firestore.rules` berubah. Kunci Firebase bisa dilihat pengunjung; aturan inilah yang melindungi data pengguna.
 
+### Impor dari Steam (opsional)
+
+Impor Steam hanya jalan di Vercel karena kuncinya harus berada di server.
+
+1. Buat kunci di <https://steamcommunity.com/dev/apikey>.
+2. Isikan ke Environment Variable `STEAM_API_KEY` di Vercel, lalu deploy ulang.
+
+Pengguna memilih game yang diimpor, paling banyak 200 sekali jalan, karena tiap game memakai satu permintaan RAWG. Judul Steam dicocokkan dengan judul RAWG; yang tidak ketemu ditampilkan di akhir. Game yang sudah ada di rak hanya diperbarui jam mainnya.
+
 ### Deploy di Vercel
 
 Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk akun online, tambahkan juga `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID`. `vercel-build.sh` membuat `config.js` dari nilai Firebase.
@@ -110,7 +121,7 @@ Hosting selain Vercel perlu perantara serupa.
 | `assets/js/modules/` | Logika tiap halaman |
 | `assets/js/components/` | Bagian tampilan yang dipakai ulang, seperti kartu game dan dialog |
 | `assets/js/*.js` | Penyimpanan, akun, sinkronisasi, RAWG API, dan hitungan statistik |
-| `api/rawg.js` | Perantara RAWG di server Vercel |
+| `api/` | Perantara RAWG dan Steam di server Vercel |
 | `assets/css/` | Gaya. Warna dan jarak diatur di `variables.css` |
 | `sw.js` | Mode offline |
 | `firestore.rules` | Aturan akses database |

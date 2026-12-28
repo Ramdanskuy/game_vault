@@ -4,27 +4,24 @@
    Hanya permintaan yang memang dipakai aplikasi yang diteruskan (lihat assets/js/api.js), supaya
    alamat ini tidak bisa dipakai orang untuk hal lain. Jawabannya disimpan di CDN Vercel. */
 
+import { fail, reply } from './_reply.js';
+
 const BASE_URL = 'https://api.rawg.io/api';
 const TIMEOUT = 20000;
 
-const PATH = /^\/games(\/\d{1,9}(\/screenshots)?)?$/;
+const PATH = /^\/games(\/\d{1,9}(\/(screenshots|stores))?)?$/;
 const PARAMS = {
     search: /^.{1,100}$/,
     page: /^\d{1,4}$/,
     page_size: /^([1-9]|[1-3]\d|40)$/,
     ordering: /^-(rating|added)$/,
+    stores: /^1$/, // Steam
     metacritic: /^\d{1,3},\d{1,3}$/,
     dates: /^\d{4}-\d\d-\d\d,\d{4}-\d\d-\d\d$/
 };
 
 // Baru selama 6 jam; setelah itu salinan lama tetap dipakai sambil diperbarui, atau selama RAWG bermasalah
 const CACHE = 'public, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=604800';
-
-const reply = (status, body, cache = 'no-store') => new Response(body, {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache }
-});
-const fail = (status, error) => reply(status, JSON.stringify({ error }));
 
 export default {
     async fetch(request) {
@@ -42,7 +39,7 @@ export default {
             if (response.status === 404) return fail(404, 'Tidak ada di RAWG.');
             if (!response.ok) throw new Error(`RAWG menjawab ${response.status}`);
             // RAWG menulis kunci di alamat halaman berikutnya ("next"), jadi harus dibuang dulu
-            return reply(200, JSON.stringify(await response.json()).replaceAll(key, ''), CACHE);
+            return reply(200, JSON.parse(JSON.stringify(await response.json()).replaceAll(key, '')), CACHE);
         } catch (error) {
             console.error(path, error.message);
             return fail(502, 'RAWG sedang tidak bisa dihubungi.');

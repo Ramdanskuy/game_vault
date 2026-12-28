@@ -1,7 +1,7 @@
 #!/bin/sh
 # Dijalankan Vercel saat deploy: menyalin situs ke dist/, memberi versi pada sw.js, dan membuat config.js
 # dari Environment Variable FIREBASE_API_KEY dan FIREBASE_PROJECT_ID, karena config.js tidak ikut Git.
-# RAWG_API_KEY hanya diperiksa di sini. Kuncinya dibaca api/rawg.js di server dan tidak boleh masuk ke dist/.
+# RAWG_API_KEY dan STEAM_API_KEY hanya diperiksa di sini. Keduanya dibaca folder api/ di server dan tidak boleh masuk ke dist/.
 set -eu
 
 case "${RAWG_API_KEY:-}" in
@@ -32,4 +32,6 @@ sed "s/VERSION = 'dev'/VERSION = '$(date +%s)'/" sw.js > dist/sw.js
     printf "export const FIREBASE_PROJECT_ID = '%s';\n" "${FIREBASE_PROJECT_ID:-}"
 } > dist/assets/js/config.js
 
-if grep -rqF "$RAWG_API_KEY" dist; then echo "RAWG_API_KEY ikut tersalin ke dist/." >&2; exit 1; fi
+for key in "$RAWG_API_KEY" "${STEAM_API_KEY:-}"; do
+    if [ -n "$key" ] && grep -rqF "$key" dist; then echo "Kunci RAWG atau Steam ikut tersalin ke dist/." >&2; exit 1; fi
+done

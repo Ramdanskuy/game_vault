@@ -46,6 +46,16 @@ export function releaseLabel(game) {
     return days > 0 ? formatDate(date) : yearOf(date) || 'Belum rilis';
 }
 
+/** Isi game di rak yang berasal dari RAWG */
+export const fromRawg = (game) => ({
+    rawgId: game.id,
+    title: game.name,
+    coverImage: game.background_image || '',
+    genres: (game.genres || []).map(genre => genre.name).join(', '),
+    platforms: (game.platforms || []).map(item => item.platform.name).join(', '),
+    releaseDate: releaseOf(game)
+});
+
 /** Game yang paling ditunggu dalam setahun ke depan, dari yang terdekat. Yang belum pasti tanggalnya di akhir. */
 export async function upcomingGames(getGames = Api.getMostAwaited) {
     const from = today();

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createBackup, newGamesOnly, readBackup } from '../assets/js/backup.js';
 
 const GAME = {
-    id: 'x', userId: 'u', rawgId: 5, title: '<b>A</b>', coverImage: 'https://a/b.jpg', genres: 'RPG', platforms: 'PC',
+    id: 'x', userId: 'u', rawgId: 5, steamId: 9, title: '<b>A</b>', coverImage: 'https://a/b.jpg', genres: 'RPG', platforms: 'PC',
     releaseDate: '2020-01-01', status: 'Playing', startedAt: '2026-01-02', finishedAt: '2026-02-02', hours: 12.5,
     rating: 4, favorite: true, tags: 'Main bareng, Pendek', notes: 'n', dateAdded: '2026-01-01T00:00:00.000Z'
 };
