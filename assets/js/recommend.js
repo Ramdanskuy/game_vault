@@ -6,6 +6,7 @@ import { sameTitle } from './steam.js';
 
 const MAX_GAMES = 150; // sama dengan api/recommend.js
 const MAX_SKIP = 60;
+const YEAR_GAP = 2; // tahun rilis di RAWG bisa bergeser karena versi konsol, PC, atau wilayah lain
 const KEY = 'gamevault_saran:';
 
 /** message sudah siap ditampilkan ke pengguna */
@@ -45,9 +46,15 @@ async function ask(games, skip) {
     return data.picks;
 }
 
+/** AI kadang salah eja: "Judgement" (2015) bukan "Judgment" (2018) yang dimaksud. Tahunnya harus ikut cocok. */
+const isSameYear = (game, year) => !year || Math.abs(parseInt(game.released, 10) - year) <= YEAR_GAP;
+
 /** Buang judul karangan, yang sudah ada di rak, dan yang dobel */
 export async function matchPicks(picks, games, searchGames = Api.searchGames) {
-    const found = await Promise.allSettled(picks.map(async ({ title }) => sameTitle(title, (await searchGames(title, 1, 10)).results)[0]));
+    const found = await Promise.allSettled(picks.map(async ({ title, year }) => {
+        const { results } = await searchGames(title, 1, 10);
+        return sameTitle(title, results.filter(game => isSameYear(game, year)))[0];
+    }));
     if (picks.length && found.every(({ status }) => status === 'rejected')) {
         throw new RecommendError('RAWG sedang tidak bisa dihubungi. Coba lagi sebentar lagi.', { cause: found[0].reason });
     }

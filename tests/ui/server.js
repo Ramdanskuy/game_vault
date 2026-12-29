@@ -67,7 +67,7 @@ function fakeSteam({ pathname, searchParams }) {
 function fakeGemini(body) {
     const { rak, lewati } = JSON.parse(body.contents[0].parts[0].text);
     const titles = lewati.length ? ['Seri 1'] : ['Celeste', 'Judul Karangan AI', rak[0].title, 'Stardew Valley'];
-    const picks = titles.map(title => ({ title, reason: `Kamu suka ${rak[0].title}, jadi coba yang ini.` }));
+    const picks = titles.map(title => ({ title, year: parseInt(GAMES.find(item => item.name === title)?.released, 10) || 2020, series: title, reason: `Kamu suka ${rak[0].title}, jadi coba yang ini.` }));
     return { candidates: [{ content: { parts: [{ text: JSON.stringify({ picks }) }] } }] };
 }
 

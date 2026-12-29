@@ -115,7 +115,9 @@ Tab **Untuk kamu** di halaman Tambah hanya tampil untuk satu akun online. Paket 
 2. Salin **User UID** akunmu dari Firebase Console, di **Authentication > Users**.
 3. Isikan ke Environment Variable `GEMINI_API_KEY` dan `AI_USER_ID` di Vercel, lalu deploy ulang.
 
-Yang dikirim ke Google hanya judul, genre, status, rating, dan jam main. Di paket gratis, Google boleh memakai data itu untuk mengembangkan produknya. AI bisa mengarang judul, jadi hanya game yang ditemukan di RAWG yang ditampilkan.
+Yang dikirim ke Google hanya judul, genre, status, rating, dan jam main. Di paket gratis, Google boleh memakai data itu untuk mengembangkan produknya. AI bisa mengarang atau salah mengeja judul, jadi hanya game yang judul dan tahun rilisnya cocok di RAWG yang ditampilkan.
+
+Server Gemini gratis kadang penuh. Karena itu `api/recommend.js` mencoba beberapa model berurutan, paling lama 45 detik. Alasan tiap model gagal bisa dibaca di **Logs** Vercel.
 
 ### Deploy di Vercel
 
