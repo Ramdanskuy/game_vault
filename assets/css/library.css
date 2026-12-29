@@ -146,5 +146,7 @@
     .tag-manage h2 { flex-basis: 100%; }
     .toolbar-selects [hidden] + .input { grid-column: 1 / -1; }
     .toolbar-toggles { width: 100%; justify-content: space-between; }
-    .pager .btn { padding-inline: 12px; }
+    /* Nomor halaman di baris sendiri, supaya kedua tombol muat di layar sempit */
+    .pager { flex-wrap: wrap; gap: var(--s3); }
+    #pager-info { order: -1; flex-basis: 100%; }
 }
