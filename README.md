@@ -67,7 +67,7 @@ HTML, CSS, dan JavaScript tanpa framework. Awalnya dibuat untuk tugas kuliah Pem
 | Penyimpanan di perangkat | LocalStorage |
 | Akun online dan sinkronisasi | Firebase Authentication dan Firestore, lewat REST API |
 | Mode offline | Service worker |
-| Tes | Alat bawaan Node.js, dijalankan GitHub Actions setiap ada push |
+| Tes | Alat bawaan Node.js dan Playwright, dijalankan GitHub Actions setiap ada push |
 | Hosting | Vercel |
 
 ## Menjalankan di komputer sendiri
@@ -125,9 +125,12 @@ Hosting selain Vercel perlu perantara serupa.
 | `assets/css/` | Gaya. Warna dan jarak diatur di `variables.css` |
 | `sw.js` | Mode offline |
 | `firestore.rules` | Aturan akses database |
-| `tests/` | Tes otomatis |
+| `tests/` | Tes logika |
+| `tests/ui/` | Tes tampilan di Chrome |
 
-- **Menjalankan tes:** `npm test`, butuh Node.js 22 ke atas. Tidak ada pustaka yang perlu dipasang, dan database asli tidak tersentuh. Tampilan halaman belum ikut dites.
+- **Tes logika:** `npm test`, butuh Node.js 22 ke atas. Tidak ada pustaka yang perlu dipasang.
+- **Tes tampilan:** jalankan `npm install` sekali, lalu `npm run test:ui`. Butuh Google Chrome. Alur utama dicoba di ukuran laptop dan HP: masuk, tambah, sunting, impor Steam, cadangan, akun online, dan mode offline.
+- **Data tes:** RAWG, Steam, dan Firebase ditiru, jadi tes tidak butuh kunci, tidak memakai kuota, dan tidak menyentuh database asli.
 - **Menambah file HTML, CSS, atau JavaScript:** daftarkan juga di `FILES` pada `sw.js`. Deploy ditolak bila ada yang terlewat.
 - **Sinkronisasi:** halaman selalu membaca dan menulis LocalStorage, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung.
 

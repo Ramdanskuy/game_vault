@@ -3,3 +3,7 @@ assets/js/config.js
 
 # Hasil build Vercel
 dist/
+
+# Alat tes tampilan
+node_modules/
+test-results/
