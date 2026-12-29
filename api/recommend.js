@@ -7,16 +7,19 @@ import { fail, reply } from './_reply.js';
 
 const LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']; // yang kedua dipakai bila kuota yang pertama habis atau sedang sibuk
-const TIMEOUT = 45000;
+// Yang kedua dipakai bila yang pertama gagal: kuota habis, sibuk, terlalu lama, atau jawabannya rusak
+const MODELS = [{ model: 'gemini-3.8-flash', timeout: 15000 }, { model: 'gemini-3.5-flash-lite', timeout: 30000 }];
+const LOOKUP_TIMEOUT = 15000;
+const MAX_PICKS = 10;
 const MAX_GAMES = 150;
 const MAX_SKIP = 60;
 
 const SYSTEM = `Kamu merekomendasikan game untuk pemilik rak game di GameVault.
-Pilih 10 game yang paling mungkin disukainya, dari yang paling cocok.
+Pilih 15 game yang paling mungkin disukainya, dari yang paling cocok.
 - Utamakan pola dari game dengan rating tinggi dan jam main banyak. Jauhi yang mirip game berating rendah atau yang berhenti dimainkan.
-- Beri campuran: sebagian terkenal, sebagian jarang dibicarakan, dan jangan lebih dari satu game per seri.
-- Hanya game yang sudah rilis. Bukan DLC, bundel, atau edisi khusus.
+- Beri campuran: paling banyak separuhnya game yang sangat terkenal, sisanya yang lebih jarang dibicarakan.
+- Setiap game harus dari seri yang berbeda. "series" adalah nama waralaba yang paling umum: semua game LEGO ditulis "LEGO", semua Forza ditulis "Forza". Game tanpa seri memakai judulnya sendiri.
+- Hanya game yang sudah rilis dan masih bisa dimainkan. Bukan game online yang servernya sudah ditutup, misalnya The Crew (2014). Bukan DLC, bundel, atau edisi khusus.
 - Jangan pilih judul yang ada di "rak" atau "lewati", termasuk versi remaster-nya.
 - "title" adalah judul resmi dalam bahasa Inggris, tanpa tahun dan tanpa nama edisi.
 - "reason" satu kalimat bahasa Indonesia yang santai, paling banyak 20 kata, menyapa dengan "kamu", dan menyebut game di rak yang menjadi alasannya.
@@ -30,19 +33,19 @@ const SCHEMA = {
             type: 'array',
             items: {
                 type: 'object',
-                properties: { title: { type: 'string' }, reason: { type: 'string' } },
-                required: ['title', 'reason']
+                properties: { title: { type: 'string' }, series: { type: 'string' }, reason: { type: 'string' } },
+                required: ['title', 'series', 'reason']
             }
         }
     },
     required: ['picks']
 };
 
-const post = (url, body, headers = {}) => fetch(url, {
+const post = (url, body, timeout, headers = {}) => fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT)
+    signal: AbortSignal.timeout(timeout)
 });
 
 const text = (value, length) => String(value ?? '').slice(0, length);
@@ -51,11 +54,12 @@ const listFrom = (value, max) => (Array.isArray(value) ? value.slice(0, max) : [
 /** uid pemilik idToken, atau kosong bila tokennya palsu atau habis */
 async function uidOf(idToken) {
     if (!idToken) return '';
-    const response = await post(`${LOOKUP_URL}?key=${process.env.FIREBASE_API_KEY}`, { idToken });
+    const response = await post(`${LOOKUP_URL}?key=${process.env.FIREBASE_API_KEY}`, { idToken }, LOOKUP_TIMEOUT);
     if (response.status >= 500) throw new Error(`Firebase menjawab ${response.status}`);
     return response.ok ? (await response.json()).users?.[0]?.localId : '';
 }
 
+/** Daftar saran, atau null bila kuotanya habis. Alasan tiap model gagal dicatat di log Vercel. */
 async function askGemini(shelf) {
     const body = {
         systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -63,16 +67,34 @@ async function askGemini(shelf) {
         generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'LOW' } },
         store: false
     };
-    let response;
-    for (const model of MODELS) {
-        response = await post(`${GEMINI_URL}/${model}:generateContent`, body, { 'x-goog-api-key': process.env.GEMINI_API_KEY });
-        if (response.status !== 429 && response.status < 500) break;
+    const key = process.env.GEMINI_API_KEY;
+    let status;
+    for (const { model, timeout } of MODELS) {
+        const start = Date.now();
+        status = 0;
+        try {
+            const response = await post(`${GEMINI_URL}/${model}:generateContent`, body, timeout, { 'x-goog-api-key': key });
+            status = response.status;
+            if (!response.ok) throw new Error(`${status} ${await response.text()}`);
+            const { candidates } = await response.json();
+            const answer = (candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join('');
+            return JSON.parse(answer).picks || [];
+        } catch (error) {
+            // pesan galat Google bisa memuat kuncinya
+            console.warn(`${model} gagal setelah ${Date.now() - start} ms: ${error.message.replaceAll(key, '***').slice(0, 600)}`);
+        }
     }
-    if (response.status === 429) return null;
-    if (!response.ok) throw new Error(`Gemini menjawab ${response.status}: ${(await response.text()).slice(0, 300)}`);
-    const { candidates } = await response.json();
-    const answer = (candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join('');
-    return JSON.parse(answer).picks;
+    if (status === 429) return null;
+    throw new Error('Semua model Gemini gagal');
+}
+
+/** AI kadang tetap memberi beberapa game dari satu seri; hanya yang pertama dipakai */
+function tidy(picks) {
+    const taken = new Set();
+    return listFrom(picks, 30).filter(pick => {
+        const series = text(pick?.series || pick?.title, 100).trim().toLowerCase();
+        return series && !taken.has(series) && taken.add(series);
+    }).slice(0, MAX_PICKS).map(pick => ({ title: text(pick.title, 100), reason: text(pick.reason, 250) })).filter(pick => pick.title);
 }
 
 export default {
@@ -95,7 +117,7 @@ export default {
 
             const picks = await askGemini({ rak, lewati: listFrom(body.skip, MAX_SKIP).map(title => text(title, 150)) });
             if (!picks) return fail(429, 'Kuota AI sedang habis. Coba lagi beberapa menit lagi, atau besok.');
-            return reply(200, { picks: listFrom(picks, 10).map(pick => ({ title: text(pick?.title, 100), reason: text(pick?.reason, 250) })).filter(pick => pick.title) });
+            return reply(200, { picks: tidy(picks) });
         } catch (error) {
             console.error(error.message);
             return fail(502, 'AI sedang tidak bisa dihubungi. Coba lagi sebentar lagi.');

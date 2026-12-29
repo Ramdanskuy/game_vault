@@ -29,6 +29,7 @@ beforeEach(() => {
         return gemini(calls.length);
     });
     mock.method(console, 'error', () => {});
+    mock.method(console, 'warn', () => {});
     const saved = new Map();
     globalThis.sessionStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
@@ -67,15 +68,41 @@ test('permintaan yang rusak ditolak dan yang terlalu besar dipotong', async () =
     assert.deepEqual([rak.length, rak[0].title.length, lewati.length], [150, 150, 60]);
 });
 
-test('model kedua dipakai saat yang pertama habis atau sibuk', async () => {
-    for (const status of [429, 503]) {
+test('model kedua dipakai saat yang pertama gagal, dan alasannya dicatat tanpa kunci', async () => {
+    const failures = [
+        [() => json({ error: `kuota ${ENV.GEMINI_API_KEY}` }, 429), /gemini-3\.8-flash gagal .*429 .*kuota \*\*\*/],
+        [() => json({}, 503), /503/],
+        [() => { throw new DOMException('kelamaan', 'TimeoutError'); }, /kelamaan/],
+        [() => json({ candidates: [{ content: { parts: [{ text: '{"picks":[{"ti' }] } }] }), /JSON/]
+    ];
+    for (const [failure, reason] of failures) {
         calls = [];
-        gemini = (count) => (count === 1 ? json({}, status) : answerWith([PICK]));
-        assert.equal((await ask()).status, 200);
+        console.warn.mock.resetCalls();
+        gemini = (count) => (count === 1 ? failure() : answerWith([PICK]));
+        assert.deepEqual(await (await ask()).json(), { picks: [PICK] });
         assert.notEqual(calls[0].url, calls[1].url);
+        assert.equal(console.warn.mock.callCount(), 1);
+        assert.match(console.warn.mock.calls[0].arguments[0], reason);
+        assert.ok(!console.warn.mock.calls[0].arguments[0].includes(ENV.GEMINI_API_KEY));
     }
     gemini = () => json({}, 429);
     assert.equal((await ask()).status, 429);
+});
+
+test('model pertama hanya ditunggu 15 detik', async () => {
+    const limits = mock.method(AbortSignal, 'timeout');
+    gemini = (count) => (count === 1 ? json({}, 503) : answerWith([PICK]));
+    await ask();
+    assert.deepEqual(limits.mock.calls.map(call => call.arguments[0]), [15000, 15000, 30000]); // cek akun, model pertama, model kedua
+});
+
+test('satu game per seri dan paling banyak 10 saran', async () => {
+    const pick = (title, series) => ({ title, series, reason: '' });
+    gemini = () => answerWith([pick('LEGO Batman', 'LEGO'), pick('LEGO The Hobbit', ' lego '), pick('Celeste', 'Celeste'), ...Array.from({ length: 12 }, (_, index) => pick(`Game ${index}`, `Seri ${index}`))]);
+    const { picks } = await (await ask()).json();
+    assert.deepEqual(picks.slice(0, 3).map(({ title }) => title), ['LEGO Batman', 'Celeste', 'Game 0']);
+    assert.equal(picks.length, 10);
+    assert.deepEqual(Object.keys(picks[0]), ['title', 'reason']);
 });
 
 test('gangguan dan jawaban aneh dari Gemini tidak membuat server rusak', async () => {
@@ -88,6 +115,8 @@ test('gangguan dan jawaban aneh dari Gemini tidak membuat server rusak', async (
     }
     gemini = () => text('{"picks":[null,{"title":"Celeste"}]}');
     assert.deepEqual(await (await ask()).json(), { picks: [{ title: 'Celeste', reason: '' }] });
+    gemini = () => text('{}');
+    assert.deepEqual(await (await ask()).json(), { picks: [] });
 });
 
 test('selera diurutkan dari rating dan jam main, tanpa catatan pribadi', () => {
