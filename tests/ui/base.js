@@ -18,7 +18,10 @@ async function askFirebase(firebase, request) {
 
 /** Tidak ada permintaan yang keluar ke internet. Yang tidak dikenal, file yang hilang, dan error JavaScript dicatat ke problems. */
 async function prepare(context, { baseURL, firebase, isOnline, problems }) {
-    context.on('weberror', webError => problems.push(webError.error().stack));
+    context.on('weberror', webError => {
+        const { name, message, stack } = webError.error();
+        problems.push(stack || `${name}: ${message}`); // error dari browser sendiri tidak punya stack
+    });
     context.on('response', response => {
         if (response.status() === 404 && !response.url().includes('/api/') && response.url().startsWith(baseURL)) problems.push(`404 ${response.url()}`);
     });

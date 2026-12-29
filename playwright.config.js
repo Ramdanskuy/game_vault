@@ -14,6 +14,8 @@ export default defineConfig({
         channel: 'chrome', // Chrome yang sudah terpasang, jadi tidak perlu mengunduh browser
         locale: 'id-ID',
         timezoneId: 'Asia/Jakarta',
+        // Animasi pindah halaman dimatikan (global.css); bila terputus, Chrome melaporkannya sebagai error
+        contextOptions: { reducedMotion: 'reduce' },
         serviceWorkers: 'block', // hanya dinyalakan di tes offline
         screenshot: 'only-on-failure'
     },

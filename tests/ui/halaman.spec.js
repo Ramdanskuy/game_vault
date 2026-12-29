@@ -2,7 +2,8 @@ import { expect, openDemo, test } from './base.js';
 
 const PAGES = ['index.html', 'library.html', 'add-game.html', 'stats.html', 'profile.html', 'detail.html?id=game-dummy-1'];
 
-test('semua halaman terbuka tanpa error dan tidak melebar ke samping', async ({ page }) => {
+test('semua halaman terbuka tanpa error dan tidak melebar ke samping', async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 }); // HP paling sempit
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     for (const file of ['login.html', 'register.html']) {
         await page.goto(file);
