@@ -34,6 +34,7 @@ GameVault bukan toko dan bukan tempat mengunduh atau memainkan game. Fungsinya m
 **Memilih game berikutnya**
 
 - **Pilihkan game** mengambil satu game acak dari wishlist yang sudah rilis.
+- **Rekomendasi AI** menyarankan game baru berdasarkan isi rak, lengkap dengan alasannya. Hanya aktif untuk akun pemilik situs.
 - **Jadwal rilis** menghitung hari menuju rilis game di wishlist.
 
 **Melihat perkembangan**
@@ -64,6 +65,7 @@ HTML, CSS, dan JavaScript tanpa framework. Awalnya dibuat untuk tugas kuliah Pem
 | :-- | :-- |
 | Data game | RAWG API, lewat perantara di Vercel Functions |
 | Impor game | Steam Web API, juga lewat perantara |
+| Rekomendasi | Google Gemini API, juga lewat perantara |
 | Penyimpanan di perangkat | LocalStorage |
 | Akun online dan sinkronisasi | Firebase Authentication dan Firestore, lewat REST API |
 | Mode offline | Service worker |
@@ -105,9 +107,21 @@ Impor Steam hanya jalan di Vercel karena kuncinya harus berada di server.
 
 Pengguna memilih game yang diimpor, paling banyak 200 sekali jalan, karena tiap game memakai satu permintaan RAWG. Judul Steam dicocokkan dengan judul RAWG; yang tidak ketemu ditampilkan di akhir. Game yang sudah ada di rak hanya diperbarui jam mainnya.
 
+### Rekomendasi AI (opsional)
+
+Tab **Untuk kamu** di halaman Tambah hanya tampil untuk satu akun online. Paket gratis Gemini tidak boleh dibuka untuk umum: [syaratnya](https://aistudio.google.com/docs/terms) melarang aplikasi yang mungkin dipakai anak di bawah 18 tahun dan pemakaian oleh pengunjung dari Eropa.
+
+1. Buat kunci di <https://aistudio.google.com/apikey>.
+2. Salin **User UID** akunmu dari Firebase Console, di **Authentication > Users**.
+3. Isikan ke Environment Variable `GEMINI_API_KEY` dan `AI_USER_ID` di Vercel, lalu deploy ulang.
+
+Yang dikirim ke Google hanya judul, genre, status, rating, dan jam main. Di paket gratis, Google boleh memakai data itu untuk mengembangkan produknya. AI bisa mengarang atau salah mengeja judul, jadi hanya game yang judul dan tahun rilisnya cocok di RAWG yang ditampilkan.
+
+Server Gemini gratis kadang penuh. Karena itu `api/recommend.js` mencoba beberapa model berurutan, paling lama 45 detik. Alasan tiap model gagal bisa dibaca di **Logs** Vercel.
+
 ### Deploy di Vercel
 
-Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk akun online, tambahkan juga `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID`. `vercel-build.sh` membuat `config.js` dari nilai Firebase.
+Isi `RAWG_API_KEY` di **Settings > Environment Variables**, lalu deploy. Untuk akun online, tambahkan juga `FIREBASE_API_KEY` dan `FIREBASE_PROJECT_ID`. `vercel-build.sh` membuat `config.js` dari nilai Firebase dan `AI_USER_ID`.
 
 Kunci RAWG tidak ikut dikirim ke browser. Halaman meminta data ke `/api/rawg`, lalu `api/rawg.js` meneruskannya ke RAWG dengan kunci dari server. Hanya jenis permintaan yang dipakai aplikasi yang diterima. Jawabannya disimpan di CDN Vercel selama 6 jam, jadi pencarian yang sama lebih cepat dan menghemat kuota RAWG.
 
@@ -121,7 +135,7 @@ Hosting selain Vercel perlu perantara serupa.
 | `assets/js/modules/` | Logika tiap halaman |
 | `assets/js/components/` | Bagian tampilan yang dipakai ulang, seperti kartu game dan dialog |
 | `assets/js/*.js` | Penyimpanan, akun, sinkronisasi, RAWG API, dan hitungan statistik |
-| `api/` | Perantara RAWG dan Steam di server Vercel |
+| `api/` | Perantara RAWG, Steam, dan Gemini di server Vercel |
 | `assets/css/` | Gaya. Warna dan jarak diatur di `variables.css` |
 | `sw.js` | Mode offline |
 | `firestore.rules` | Aturan akses database |
@@ -129,8 +143,8 @@ Hosting selain Vercel perlu perantara serupa.
 | `tests/ui/` | Tes tampilan di Chrome |
 
 - **Tes logika:** `npm test`, butuh Node.js 22 ke atas. Tidak ada pustaka yang perlu dipasang.
-- **Tes tampilan:** jalankan `npm install` sekali, lalu `npm run test:ui`. Butuh Google Chrome. Alur utama dicoba di ukuran laptop dan HP: masuk, tambah, sunting, impor Steam, cadangan, akun online, dan mode offline.
-- **Data tes:** RAWG, Steam, dan Firebase ditiru, jadi tes tidak butuh kunci, tidak memakai kuota, dan tidak menyentuh database asli.
+- **Tes tampilan:** jalankan `npm install` sekali, lalu `npm run test:ui`. Butuh Google Chrome. Alur utama dicoba di ukuran laptop dan HP: masuk, tambah, sunting, impor Steam, rekomendasi AI, cadangan, akun online, dan mode offline.
+- **Data tes:** RAWG, Steam, Gemini, dan Firebase ditiru, jadi tes tidak butuh kunci, tidak memakai kuota, dan tidak menyentuh database asli.
 - **Menambah file HTML, CSS, atau JavaScript:** daftarkan juga di `FILES` pada `sw.js`. Deploy ditolak bila ada yang terlewat.
 - **Sinkronisasi:** halaman selalu membaca dan menulis LocalStorage, lalu `sync.js` menyamakannya dengan database. Perubahan saat offline dikirim setelah tersambung lagi. Bila dua perangkat mengubah game yang sama, isiannya digabung.
 
