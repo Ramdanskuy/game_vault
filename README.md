@@ -4,7 +4,7 @@ GameVault adalah aplikasi web untuk mencatat koleksi game pribadi. Semua game ya
 
 GameVault bukan toko dan bukan tempat mengunduh atau memainkan game. Fungsinya mirip buku catatan: kamu mencari judul game, menambahkannya ke rak, lalu memperbarui statusnya seiring kamu bermain. Judul, sampul, genre, dan info game diambil dari [RAWG](https://rawg.io), database game daring.
 
-**[Buka GameVault](https://game-vault-mocha-ten.vercel.app)** · klik **Coba akun demo** di halaman Masuk untuk melihat-lihat tanpa mendaftar.
+**[Buka GameVault](https://gamevault.ramdan.web.id)** · klik **Coba akun demo** di halaman Masuk untuk melihat-lihat tanpa mendaftar.
 
 ![Halaman Rak saya berisi sampul game dengan status dan rating](docs/rak.webp)
 
