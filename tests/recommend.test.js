@@ -70,7 +70,7 @@ test('permintaan yang rusak ditolak dan yang terlalu besar dipotong', async () =
 
 test('model berikutnya dipakai saat yang pertama gagal, dan alasannya dicatat tanpa kunci', async () => {
     const failures = [
-        [() => json({ error: `kuota ${ENV.GEMINI_API_KEY}` }, 429), /gemini-3\.8-flash gagal .*429 .*kuota \*\*\*/],
+        [() => json({ error: `kuota ${ENV.GEMINI_API_KEY}` }, 429), /gemini-helium gagal .*429 .*kuota \*\*\*/],
         [() => json({}, 503), /503/],
         [() => { throw new DOMException('kelamaan', 'TimeoutError'); }, /kelamaan/],
         [() => json({ candidates: [{ content: { parts: [{ text: '{"picks":[{"ti' }] } }] }), /JSON/]

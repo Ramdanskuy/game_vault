@@ -8,7 +8,7 @@ import { fail, reply } from './_reply.js';
 const LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 // Semuanya gratis. Yang berikutnya dicoba bila yang sebelumnya gagal: penuh, kuota habis, terlalu lama, atau jawabannya rusak
-const MODELS = ['gemini-3.8-flash', 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
+const MODELS = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 const MODEL_TIMEOUT = 12000;
 const TOTAL_TIMEOUT = 45000;
 const LOOKUP_TIMEOUT = 10000;
