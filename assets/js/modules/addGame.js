@@ -1,6 +1,7 @@
 /* assets/js/modules/addGame.js */
 import { Auth } from '../auth.js';
 import { Api, ApiKeyError, OfflineError } from '../api.js';
+import { RecommendError, canRecommend, lastPicks, recommend } from '../recommend.js';
 import { fromRawg, isReleased, releaseOf, upcomingGames } from '../releases.js';
 import { Storage } from '../storage.js';
 import { GameCard } from '../components/gameCard.js';
@@ -24,6 +25,7 @@ function start() {
     const clearBtn = document.getElementById('clear-search');
     const resultsEl = document.getElementById('results');
     const pager = document.getElementById('pager');
+    const morePicks = document.getElementById('more-picks');
 
     let list = 'popular';
     let query = '';
@@ -56,6 +58,9 @@ function start() {
         heading.scrollIntoView({ block: 'center' });
     });
 
+    morePicks.querySelector('button').addEventListener('click', askPicks);
+    canRecommend(currentUser.id).then(isAllowed => { tabs.querySelector('[data-list="forYou"]').hidden = !isAllowed; });
+
     load();
 
     function resetSearch() {
@@ -73,9 +78,15 @@ function start() {
         document.getElementById('list-note').hidden = Boolean(query) || list !== 'upcoming';
         tabs.querySelectorAll('button').forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.list === list));
         pager.hidden = true;
-        resultsEl.setAttribute('aria-busy', 'true');
-        resultsEl.innerHTML = `<ul class="shelf" aria-label="Memuat">${`<li class="case is-loading">
-            <div class="case-front"></div><div class="case-label"><h3></h3><p></p></div></li>`.repeat(12)}</ul>`;
+        morePicks.hidden = true;
+        if (!query && list === 'forYou') {
+            resultsEl.removeAttribute('aria-busy');
+            const last = lastPicks(currentUser.id);
+            if (last) renderPicks(last);
+            else introducePicks();
+            return;
+        }
+        showLoading();
 
         try {
             const data = await (query ? Api.searchGames(query, page, PAGE_SIZE) : LISTS[list](page));
@@ -89,14 +100,60 @@ function start() {
                 : error instanceof ApiKeyError
                     ? 'Kunci RAWG belum diisi. Isi di <code>assets/js/config.js</code>, lalu muat ulang halaman.'
                     : 'RAWG sedang tidak bisa dihubungi. Periksa koneksi internet, lalu coba lagi.';
-            resultsEl.innerHTML = `<div class="empty">
-                <h3>Daftar game gagal dimuat</h3>
-                <p>${reason}</p>
-                <button type="button" class="btn btn-primary">Coba lagi</button>
-            </div>`;
-            resultsEl.querySelector('button').addEventListener('click', load);
+            showMessage('Daftar game gagal dimuat', reason, 'Coba lagi', load);
         }
         resultsEl.removeAttribute('aria-busy');
+    }
+
+    function showLoading() {
+        resultsEl.setAttribute('aria-busy', 'true');
+        resultsEl.innerHTML = `<ul class="shelf" aria-label="Memuat">${`<li class="case is-loading">
+            <div class="case-front"></div><div class="case-label"><h3></h3><p></p></div></li>`.repeat(12)}</ul>`;
+    }
+
+    function showMessage(title, text, buttonText, onClick) {
+        resultsEl.innerHTML = `<div class="empty">
+            <h3>${title}</h3>
+            <p>${text}</p>
+            <button type="button" class="btn btn-primary">${buttonText}</button>
+        </div>`;
+        resultsEl.querySelector('button').addEventListener('click', onClick);
+    }
+
+    /** AI baru dihubungi setelah tombolnya ditekan, karena isi rak dikirim ke Google dan kuotanya terbatas */
+    function introducePicks() {
+        showMessage('Saran dari isi rakmu',
+            'AI membaca judul, genre, status, rating, dan jam main di rakmu, lalu memilih game yang mungkin kamu suka. Data itu dikirim ke Google Gemini; catatan pribadi tidak ikut.',
+            'Minta saran', askPicks);
+    }
+
+    async function askPicks() {
+        const id = ++requestId;
+        morePicks.hidden = true;
+        showLoading();
+        try {
+            const result = await recommend(currentUser.id, Storage.getUserCollection(currentUser.id));
+            if (id !== requestId) return;
+            renderPicks(result);
+        } catch (error) {
+            if (id !== requestId) return;
+            console.error(error);
+            showMessage('Saran belum didapat', error instanceof RecommendError ? error.message : 'Ada yang salah. Coba lagi sebentar lagi.', 'Coba lagi', askPicks);
+        }
+        resultsEl.removeAttribute('aria-busy');
+    }
+
+    function renderPicks({ picks }) {
+        renderShelf(picks.map(pick => pick.game), new Map(picks.map(pick => [pick.game.id, pick.reason])));
+        morePicks.hidden = false;
+    }
+
+    function renderShelf(games, reasons = new Map()) {
+        const owned = new Set(Storage.getUserCollection(currentUser.id).map(game => game.rawgId));
+        const shelf = document.createElement('ul');
+        shelf.className = 'shelf';
+        shelf.append(...games.map(game => GameCard.result(game, { owned: owned.has(game.id), onAdd: openForm, reason: reasons.get(game.id) })));
+        resultsEl.replaceChildren(shelf);
     }
 
     function renderResults({ results, count }) {
@@ -108,11 +165,7 @@ function start() {
             return;
         }
 
-        const owned = new Set(Storage.getUserCollection(currentUser.id).map(game => game.rawgId));
-        const shelf = document.createElement('ul');
-        shelf.className = 'shelf';
-        shelf.append(...results.map(game => GameCard.result(game, { owned: owned.has(game.id), onAdd: openForm })));
-        resultsEl.replaceChildren(shelf);
+        renderShelf(results);
 
         const totalPages = Math.ceil(count / PAGE_SIZE);
         pager.hidden = totalPages <= 1;

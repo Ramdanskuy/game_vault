@@ -91,7 +91,7 @@ export const GameCard = {
     },
 
     /** Hasil RAWG yang bisa ditambahkan ke rak */
-    result(game, { owned, onAdd }) {
+    result(game, { owned, onAdd, reason = '' }) {
         const genres = (game.genres || []).map(genre => genre.name).join(', ');
         const item = document.createElement('li');
         item.className = 'case';
@@ -103,6 +103,7 @@ export const GameCard = {
             <div class="case-label">
                 <h3 title="${esc(game.name)}">${esc(game.name)}</h3>
                 <p class="case-genres">${esc(genres) || 'Genre belum ada'}</p>
+                ${reason && `<p class="pick-reason">${esc(reason)}</p>`}
                 <div class="case-row">
                     ${game.rating ? `<span class="score" aria-label="Rating RAWG ${game.rating.toFixed(1)}">${icon('star', 'is-filled')}${game.rating.toFixed(1)}</span>` : `<span class="score is-empty" aria-label="Belum ada rating RAWG">${icon('star')}–</span>`}
                     <button type="button" class="btn btn-small"></button>

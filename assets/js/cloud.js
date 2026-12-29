@@ -114,7 +114,7 @@ export async function sendPasswordReset(email) {
 }
 
 /** idToken hanya berlaku satu jam, jadi diperbarui sendiri memakai refreshToken */
-async function getToken() {
+export async function getToken() {
     const session = getSession();
     if (!session) throw new CloudError('SESSION_ENDED');
     if (session.expiresAt > Date.now() + 60000) return session.idToken;

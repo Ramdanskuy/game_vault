@@ -3,7 +3,7 @@ import { expect, test as base } from '@playwright/test';
 import { createFirebase } from '../firebase.js';
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-const ONLINE_CONFIG = "export const FIREBASE_API_KEY = 'k';\nexport const FIREBASE_PROJECT_ID = 'tes';\n";
+const ONLINE_CONFIG = "export const FIREBASE_API_KEY = 'k';\nexport const FIREBASE_PROJECT_ID = 'tes';\nexport const AI_USER_ID = 'uid1';\n";
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 
 async function askFirebase(firebase, request) {
